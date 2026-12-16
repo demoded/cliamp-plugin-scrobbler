@@ -173,3 +173,7 @@ cliamp plugins test .\scrobbler.wasm
 ```
 
 The unit tests use a fake host and Last.fm responses; they do not make live scrobbles. A real authorization and playback test requires a Last.fm API application and account.
+
+## License
+
+Scrobbler is licensed under the [MIT License](LICENSE). See [third-party notices](THIRD-PARTY-NOTICES.md) and the licenses in `vendor/` for included dependencies and adapted code.
