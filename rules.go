@@ -242,28 +242,67 @@ func applyRules(t track, rules []rule, trace bool) (track, []string) {
 	return t, steps
 }
 func sanitizeTrack(t track) track { clean, _ := applyRules(t, defaultRules(), false); return clean }
-func (p *pluginState) loadRules() {
-	p.rules = defaultRules()
-	p.customRules = nil
-	p.profiles = nil
+
+const rulesStoreKey = "custom_rules"
+
+func (p *pluginState) activateRules(rules []rule, profiles []ruleProfile) {
+	p.customRules = rules
+	p.profiles = profiles
+	p.rules = append(defaultRules(), rules...)
 	p.rulesError = ""
-	path := strings.TrimSpace(p.cfg["rules_file"])
-	if path == "" {
-		return
-	}
+}
+
+func (p *pluginState) loadRules() {
+	p.activateRules(nil, nil)
 	var content string
-	if err := p.call("fs.read", map[string]string{"path": path}, &content); err != nil {
-		p.rulesError = "cannot read rules file: " + err.Error()
+	if err := p.call("store.get", map[string]string{"key": rulesStoreKey}, &content); err != nil {
+		p.rulesError = "cannot read saved rules: " + err.Error()
+	} else if content == "" {
+		if strings.TrimSpace(p.cfg["rules_file"]) != "" {
+			p.log("warn", "Legacy rules_file is no longer read; import it with rules-set")
+			p.message("import your custom rules with rules-set")
+		}
+		return
 	} else if rules, profiles, err := compileRuleFile(content); err != nil {
 		p.rulesError = err.Error()
 	} else {
-		p.customRules = rules
-		p.profiles = profiles
-		p.rules = append(p.rules, rules...)
+		p.activateRules(rules, profiles)
 		return
 	}
 	p.log("warn", "Rules: "+p.rulesError+"; using default rules")
 	p.message("rules file error; using defaults (see plugin logs)")
+}
+
+func (p *pluginState) setRules(raw json.RawMessage) (any, error) {
+	var args []string
+	if err := json.Unmarshal(raw, &args); err != nil || len(args) != 1 || strings.TrimSpace(args[0]) == "" {
+		return nil, fmt.Errorf("usage: cliamp plugins call scrobbler rules-set <TOML text>")
+	}
+	rules, profiles, err := compileRuleFile(args[0])
+	if err != nil {
+		return nil, err
+	}
+	if err := p.call("store.set", map[string]any{"key": rulesStoreKey, "value": args[0]}, nil); err != nil {
+		return nil, fmt.Errorf("cannot save rules: %w", err)
+	}
+	p.activateRules(rules, profiles)
+	return "Custom rules saved and active", nil
+}
+
+func (p *pluginState) getRules() (any, error) {
+	var content string
+	if err := p.call("store.get", map[string]string{"key": rulesStoreKey}, &content); err != nil {
+		return nil, err
+	}
+	return content, nil
+}
+
+func (p *pluginState) clearRules() (any, error) {
+	if err := p.call("store.delete", map[string]string{"key": rulesStoreKey}, nil); err != nil {
+		return nil, err
+	}
+	p.activateRules(nil, nil)
+	return "Custom rules cleared; built-in rules are active", nil
 }
 
 // Profiles match the original track path, never the currently open provider pane.

@@ -2,18 +2,17 @@
   "abi": 1,
   "id": "scrobbler",
   "name": "Scrobbler",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Scrobble to Last.fm and manage loved tracks.",
-  "permissions": ["http", "credentials", "browser", "keymap", "fs"],
+  "permissions": ["http", "credentials", "browser", "keymap"],
   "events": ["app.start", "track.change", "playback.state", "playback.stop", "app.quit"],
-  "commands": ["ping", "auth-start", "auth-finish", "status", "retry", "rules-test"],
+  "commands": ["ping", "auth-start", "auth-finish", "status", "retry", "rules-test", "rules-set", "rules-get", "rules-clear"],
   "keys": {"alt+h": "Love or unlove on Last.fm", "&": "Toggle scrobbling for this session"},
   "fields": [
     {"key":"api_key", "label":"Last.fm API key"},
     {"key":"api_secret", "label":"Last.fm API shared secret", "secret":true},
     {"key":"threshold", "label":"Listening threshold (0 to 1)"},
     {"key":"now_playing", "label":"Send now playing (true or false)"},
-    {"key":"scrobbling_enabled", "label":"Last.fm scrobbling enabled"},
-    {"key":"rules_file", "label":"Custom rules file path (optional)"}
+    {"key":"scrobbling_enabled", "label":"Last.fm scrobbling enabled"}
   ]
 }
