@@ -7,33 +7,40 @@ A WebAssembly playback hook for [cliamp](https://github.com/bjarneo/cliamp). Las
 Requires cliamp 3 with plugin commands and Go 1.26 or later. From this directory:
 
 ```powershell
-cliamp plugins build .
-cliamp plugins check .\scrobbler.wasm
-cliamp plugins test .\scrobbler.wasm
-cliamp plugins install .\scrobbler.wasm
+cliamp plugins install demoded\cliamp-plugin-scrobbler
 ```
-
-Review and approve the permissions shown by cliamp. Create a [Last.fm API application](https://www.last.fm/api/account/create) to obtain a key and shared secret.
 
 ## Connect Last.fm
 
-On Windows, copy [`setup-scrobbler.ps1`](scripts/setup-scrobbler.ps1) next to `cliamp.exe`. Close cliamp, open PowerShell in that directory and run:
+Create a [Last.fm API application](https://www.last.fm/api/account/create) to obtain a key and shared secret.
 
-```powershell
-.\setup-scrobbler.ps1
-```
+Use supported scripts to approve access and retrieve session key
 
-The script opens the Scrobbler setup form and guides you through authorization. Save the form with Ctrl+S and exit it, approve the request in your browser, then press Enter in the terminal. The script closes its temporary cliamp session when finished. To run it from another directory, pass `-CliampPath` with the path to `cliamp.exe`.
-
+On Windows, copy [`setup-scrobbler.ps1`](scripts/setup-scrobbler.ps1) next to `cliamp.exe`. Close cliamp, open PowerShell in that directory and run.
 On Linux, copy [`setup-scrobbler.sh`](scripts/setup-scrobbler.sh) next to the `cliamp` executable. Close cliamp, open a terminal in that directory and run:
 
-```sh
-sh ./setup-scrobbler.sh
+The script 
+- opens the Scrobbler setup form and guides you through authorization.
+- enter API key and Shared secret
+- Save the plugin settings with `Ctrl+S` and exit it with `q`
+- Web browser will popup with a LastFM request to approve the connection
+- close the browser
+- back in the terminal press Enter to finish the authentication.
+
+The script closes its temporary cliamp session when finished. 
+
+Both Windows and Linux scripts could be executed from any folder outside the cliamp. You'd need to app a path to the cliamp in that case.
+```powershell
+.\setup-scrobbler.ps1 -CliampPath` `path\to\cliamp.exe`
 ```
 
-To run from another directory, pass the executable path, for example `sh /path/to/cliamp-scrobbler/scripts/setup-scrobbler.sh /usr/local/bin/cliamp`. The script opens the setup form and offers the authorization URL, then closes its temporary cliamp session. If available, `xdg-open` also opens the URL in your browser.
+```bash
+sh /path/to/cliamp-scrobbler/scripts/setup-scrobbler.sh /usr/local/bin/cliamp
+```
 
-The scripts are distributed with the source; installing `scrobbler.wasm` alone does not install them. The manual flow remains available on any supported OS. Run `cliamp setup scrobbler` and save the settings, then start cliamp and run in another terminal:
+The scripts are distributed with the source; installing `scrobbler.wasm` alone does not install them. 
+The manual flow remains available on any supported OS. 
+Run `cliamp setup scrobbler` and save API key and Shared secret, then run:
 
 ```powershell
 cliamp plugins call scrobbler auth-start
