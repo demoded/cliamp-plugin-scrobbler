@@ -21,7 +21,7 @@ On Windows, close cliamp, then run the script from the directory containing `cli
 
 ```powershell
 Set-Location 'C:\andy\cliamp'
-& 'C:\Andy\git\cliamp-scrobbler\setup-scrobbler.ps1'
+& 'C:\Andy\git\cliamp-scrobbler\scripts\setup-scrobbler.ps1'
 ```
 
 Adjust the paths above for your installation. To run the script from another directory, pass `-CliampPath` with the path to `cliamp.exe`. Save the setup form with Ctrl+S and exit it, approve the request in the browser, then press Enter in the terminal. The script closes the temporary session when finished. It does not stop an existing cliamp player; close it before running the script so the session loads the saved settings.
@@ -30,10 +30,10 @@ On Linux, close cliamp and run the shell script from the directory containing th
 
 ```sh
 cd /path/to/cliamp-directory
-sh /path/to/cliamp-scrobbler/setup-scrobbler.sh
+sh /path/to/cliamp-scrobbler/scripts/setup-scrobbler.sh
 ```
 
-To run from another directory, pass the executable path, for example `sh /path/to/setup-scrobbler.sh /usr/local/bin/cliamp`. The script opens the setup form and offers the authorization URL, then closes its temporary cliamp session. If available, `xdg-open` also opens the URL in your browser.
+To run from another directory, pass the executable path, for example `sh /path/to/cliamp-scrobbler/scripts/setup-scrobbler.sh /usr/local/bin/cliamp`. The script opens the setup form and offers the authorization URL, then closes its temporary cliamp session. If available, `xdg-open` also opens the URL in your browser.
 
 The scripts are distributed with the source; installing `scrobbler.wasm` alone does not install them. The manual flow remains available on any supported OS. Run `cliamp setup scrobbler` and save the settings, then start cliamp and run in another terminal:
 
