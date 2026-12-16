@@ -2,7 +2,7 @@
   "abi": 1,
   "id": "scrobbler",
   "name": "Scrobbler",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Scrobble to Last.fm and manage loved tracks.",
   "permissions": ["http", "credentials", "browser", "keymap"],
   "events": ["app.start", "track.change", "playback.state", "playback.stop", "app.quit"],
