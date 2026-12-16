@@ -102,7 +102,7 @@ pattern = '(?i)\s*\(remastered \d{4}\)$'
 replacement = ''
 ```
 
-An `extract` rule matches a `source` field and can set `artist`, `title`, or both using captures such as `$1` or `${1}`. See the artist and title rule in `default-rules.toml`. Set `enabled = false` to skip a rule. For `replace`, `repeat = true` repeats the replacement while it shortens the text, up to 32 passes. A rule that would leave the artist or title empty keeps the previous values; extraction is applied only if both resulting values are nonempty.
+An `extract` rule matches a `source` field and can set `artist`, `title`, or both using captures such as `$1` or `${1}`. See the artist and title rule in [src/default-rules.toml](src/default-rules.toml). Set `enabled = false` to skip a rule. For `replace`, `repeat = true` repeats the replacement while it shortens the text, up to 32 passes. A rule that would leave the artist or title empty keeps the previous values; extraction is applied only if both resulting values are nonempty.
 
 For example, this extracts both values from `Artist / Song`:
 
@@ -175,7 +175,7 @@ Each profile requires `name` and a `path_pattern` regex; `use_defaults` is optio
 
 For example, `stage = "before"` can remove a suffix before the embedded artist/title split. `stage` cannot be used on a global `[[rule]]`. When `use_defaults = false`, only the embedded rules are skipped; global custom and profile rules still run. A custom profile takes precedence over the built-in YouTube profile. With no custom match, a recognizable YouTube path gets the embedded YouTube rules; otherwise the general defaults apply. Global custom rules follow either set. A missing track path uses the general defaults and global rules.
 
-For recognizable YouTube URLs and `ytsearch:` paths, Scrobbler uses the built-in [YouTube rules](youtube-rules.toml), adapted from Web Scrobbler's metadata-filter 3.3.0. These target common video decorations while retaining labels such as `(Remix)`; they replace the general embedded rules for those paths. Global custom rules still run afterwards. This is an adaptation, not the full Web Scrobbler browser connector: cliamp does not expose YouTube page descriptions or chapters in plugin events. See [third-party notices](THIRD-PARTY-NOTICES.md).
+For recognizable YouTube URLs and `ytsearch:` paths, Scrobbler uses the built-in [YouTube rules](src/youtube-rules.toml), adapted from Web Scrobbler's metadata-filter 3.3.0. These target common video decorations while retaining labels such as `(Remix)`; they replace the general embedded rules for those paths. Global custom rules still run afterwards. This is an adaptation, not the full Web Scrobbler browser connector: cliamp does not expose YouTube page descriptions or chapters in plugin events. See [third-party notices](THIRD-PARTY-NOTICES.md).
 
 Paths are not guaranteed to identify the provider: sources may use resolved stream URLs, and the same URL can be played from different providers. Match only paths you have verified. To preview a profile, provide album and path as the third and fourth arguments:
 

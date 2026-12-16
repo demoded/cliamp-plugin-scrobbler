@@ -1,4 +1,4 @@
-package main
+package scrobbler
 
 import (
 	"crypto/md5"
@@ -229,7 +229,7 @@ func TestRulesDoNotEraseArtistOrTitle(t *testing.T) {
 }
 
 func TestSampleVinylRule(t *testing.T) {
-	content, err := os.ReadFile("scrobbler-rules.toml")
+	content, err := os.ReadFile("../scrobbler-rules.toml")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -254,7 +254,7 @@ func TestSampleVinylRule(t *testing.T) {
 }
 
 func TestCustomRulesFollowEmbeddedDefaults(t *testing.T) {
-	content, err := os.ReadFile("scrobbler-rules.toml")
+	content, err := os.ReadFile("../scrobbler-rules.toml")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -385,7 +385,7 @@ func TestBuiltInYouTubeProfile(t *testing.T) {
 }
 
 func TestYouTubeEquipmentSuffixBeforeArtistSplit(t *testing.T) {
-	content, err := os.ReadFile("scrobbler-rules.toml")
+	content, err := os.ReadFile("../scrobbler-rules.toml")
 	if err != nil {
 		t.Fatal(err)
 	}
