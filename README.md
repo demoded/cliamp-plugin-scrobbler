@@ -70,9 +70,25 @@ Commands require cliamp to be running. `cliamp plugins logs scrobbler` shows dia
 
 ## Custom metadata rules
 
-The plugin includes built-in default rules. To use custom rules, copy the sample [scrobbler-rules.toml](scrobbler-rules.toml) to a location you can edit. It includes a global example that removes a trailing `vinyl` and a YouTube-specific equipment suffix rule. Enter its **absolute path** in the optional `Custom rules file path` field of `cliamp setup scrobbler`, save, and restart cliamp. For example, on Windows use `C:\Users\your-user\Documents\scrobbler-rules.toml`; on Linux use `/home/your-user/scrobbler-rules.toml`. The file can be anywhere cliamp's filesystem service permits reading; do not place it inside cliamp's protected plugin or credential files.
+The plugin includes built-in default rules. To use custom rules, copy the sample [scrobbler-rules.toml](scrobbler-rules.toml) to a location you can edit. It includes a global example that removes a trailing `vinyl` and a YouTube-specific equipment suffix rule. Start cliamp and leave it running, then open another terminal to send the file's contents to Scrobbler.
 
-By default, the applicable embedded rules run first, followed by global custom rules. Profile rules can also run before the embedded rules, as described below. Leave the path empty to use only the defaults. Restart cliamp after changing the file. If it cannot be read or contains an error, the plugin logs the error and uses the defaults. The `fs` permission allows the plugin to read files; review and approve the changed permissions when updating.
+On Windows, with PowerShell open in the directory containing `cliamp.exe` and the rules file:
+
+```powershell
+& '.\cliamp.exe' plugins call scrobbler rules-set (
+    Get-Content -Raw -LiteralPath '.\scrobbler-rules.toml'
+)
+```
+
+On Linux, with a terminal open in the directory containing `cliamp` and the rules file:
+
+```sh
+./cliamp plugins call scrobbler rules-set "$(cat ./scrobbler-rules.toml)"
+```
+
+If the executable or rules file is elsewhere, replace its relative path with the appropriate path. Scrobbler validates the complete file before storing it; invalid rules or a storage failure leave the previous rules active. Valid rules take effect immediately and survive restarts. The editable file is your source copy: run the command again after changing it. `cliamp plugins call scrobbler rules-get` prints the stored text, and `cliamp plugins call scrobbler rules-clear` removes custom rules and restores the built-in rules; neither command alters the file or the scrobble queue. Rules share cliamp's 1 MiB plugin store with the queue, and operating-system command-line size limits may be smaller.
+
+If you used an earlier version with `rules_file`, import that file once using the command above. Its existing `rules_file` setting is no longer read; the file is not deleted. By default, the applicable embedded rules run first, followed by global custom rules. Profile rules can also run before the embedded rules, as described below. If saved rules cannot be read or are invalid on startup, the plugin logs the error and uses the defaults.
 
 A `replace` rule changes one field (`title`, `artist` or `album`):
 
@@ -117,7 +133,7 @@ Each rule supports these fields:
 
 Keep `replace` fields and `extract` fields in their respective rule types. Unknown fields, invalid patterns, or incompatible options cause the entire custom file to be rejected. Replacement results longer than 16,384 bytes are ignored.
 
-Patterns use Go's RE2-based `regexp` syntax; lookaround and regex backreferences are not supported in patterns. Captures can be referenced in replacements. For details, see [Go's regex syntax](https://pkg.go.dev/regexp/syntax). The rules file may contain up to 100 profiles and 100 rules in total; cliamp limits file reads to 1 MiB.
+Patterns use Go's RE2-based `regexp` syntax; lookaround and regex backreferences are not supported in patterns. Captures can be referenced in replacements. For details, see [Go's regex syntax](https://pkg.go.dev/regexp/syntax). The rules text may contain up to 100 profiles and 100 rules in total.
 
 With cliamp running, preview the rules actually loaded by the plugin without contacting Last.fm:
 
@@ -167,7 +183,7 @@ Paths are not guaranteed to identify the provider: sources may use resolved stre
 cliamp plugins call scrobbler rules-test "Artist" "Song (Live)" "" "spotify:track:example"
 ```
 
-The preview reports the selected profile without printing the path. Restart cliamp after editing rules.
+The preview reports the selected profile without printing the path. Import your edited rules again to update the active rules.
 
 The plugin uses cliamp v3 playback-state events rather than the old plugin's configurable polling interval. Existing Lua configuration and its offline cache are not automatically migrated.
 

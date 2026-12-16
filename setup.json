@@ -7,7 +7,6 @@
     "api_secret": {"required": true, "help": "Your Last.fm application shared secret."},
     "threshold": {"default": "0.5", "help": "Fraction of the track actually listened to, from 0 to 1."},
     "now_playing": {"choices": ["false", "true"], "default": "false"},
-    "scrobbling_enabled": {"choices": ["true", "false"], "default": "true"},
-    "rules_file": {"help": "Absolute path to a TOML rules file. Leave empty for built-in defaults."}
+    "scrobbling_enabled": {"choices": ["true", "false"], "default": "true"}
   }
 }

@@ -409,6 +409,12 @@ func (p *pluginState) handle(method string, raw json.RawMessage) (any, error) {
 		return "pong", nil
 	case "command.rules-test":
 		return p.previewRules(raw)
+	case "command.rules-set":
+		return p.setRules(raw)
+	case "command.rules-get":
+		return p.getRules()
+	case "command.rules-clear":
+		return p.clearRules()
 	case "command.auth-start":
 		return p.authStart()
 	case "command.auth-finish":

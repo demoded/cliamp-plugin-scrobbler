@@ -13,14 +13,15 @@ import (
 )
 
 type fakeHost struct {
-	now      int64
-	values   map[string]json.RawMessage
-	secrets  map[string]string
-	requests []url.Values
-	fail     bool
-	ignored  bool
-	files    map[string]string
-	messages []string
+	now       int64
+	values    map[string]json.RawMessage
+	secrets   map[string]string
+	requests  []url.Values
+	fail      bool
+	ignored   bool
+	files     map[string]string
+	messages  []string
+	storeFail bool
 }
 
 func newFake() *fakeHost {
@@ -59,8 +60,16 @@ func (f *fakeHost) call(method string, params, out any) error {
 		}
 		return nil
 	case "store.set":
+		if f.storeFail {
+			return errors.New("store full")
+		}
 		v, _ := json.Marshal(m["value"])
 		f.values[fmt.Sprint(m["key"])] = v
+	case "store.delete":
+		if f.storeFail {
+			return errors.New("store unavailable")
+		}
+		delete(f.values, fmt.Sprint(m["key"]))
 	case "fs.read":
 		content, ok := f.files[fmt.Sprint(m["path"])]
 		if !ok {
@@ -103,6 +112,50 @@ func (f *fakeHost) call(method string, params, out any) error {
 	return nil
 }
 
+func TestRulesImportPersistenceAndFailures(t *testing.T) {
+	f := newFake()
+	p := newPlugin(f.call)
+	contents := "[[rule]]\nname='Custom'\ntype='replace'\nfield='title'\npattern=' vinyl$'\nreplacement=''\n"
+	args, _ := json.Marshal([]string{contents})
+	if _, err := p.handle("command.rules-set", args); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := applyRules(track{Artist: "Artist", Title: "Song vinyl"}, p.rules, false); got.Title != "Song" {
+		t.Fatal(got)
+	}
+	p2 := newPlugin(f.call)
+	p2.loadRules()
+	if got, _ := applyRules(track{Artist: "Artist", Title: "Song vinyl"}, p2.rules, false); got.Title != "Song" {
+		t.Fatal("rules not restored", got)
+	}
+	bad, _ := json.Marshal([]string{"[[rule]]\npattern='('\n"})
+	if _, err := p.handle("command.rules-set", bad); err == nil {
+		t.Fatal("invalid rules accepted")
+	}
+	f.storeFail = true
+	other, _ := json.Marshal([]string{"[[rule]]\ntype='replace'\nfield='title'\npattern='Song'\nreplacement='Changed'\n"})
+	if _, err := p.handle("command.rules-set", other); err == nil {
+		t.Fatal("store failure accepted")
+	}
+	if got, _ := applyRules(track{Artist: "Artist", Title: "Song vinyl"}, p.rules, false); got.Title != "Song" {
+		t.Fatal("failure changed active rules", got)
+	}
+	f.storeFail = false
+	if got, err := p.handle("command.rules-get", nil); err != nil || got != contents {
+		t.Fatalf("get=%v err=%v", got, err)
+	}
+	f.values["queue"] = json.RawMessage(`[1]`)
+	if _, err := p.handle("command.rules-clear", nil); err != nil {
+		t.Fatal(err)
+	}
+	if _, exists := f.values[rulesStoreKey]; exists {
+		t.Fatal("rules were not removed")
+	}
+	if string(f.values["queue"]) != "[1]" {
+		t.Fatal("queue changed")
+	}
+}
+
 func TestCustomRulesApplyInOrderAndPreview(t *testing.T) {
 	f := newFake()
 	f.files = map[string]string{"rules.toml": `
@@ -128,7 +181,7 @@ pattern = '.'
 replacement = ''
 `}
 	p := newPlugin(f.call)
-	p.cfg = map[string]string{"rules_file": "rules.toml"}
+	f.values[rulesStoreKey], _ = json.Marshal(f.files["rules.toml"])
 	p.loadRules()
 	if p.rulesError != "" {
 		t.Fatal(p.rulesError)
@@ -150,7 +203,7 @@ func TestInvalidRulesFallbackToDefaults(t *testing.T) {
 	f := newFake()
 	f.files = map[string]string{"bad.toml": "[[rule]]\nname='Bad pattern'\ntype='replace'\nfield='title'\npattern='('\nreplacement=''\n"}
 	p := newPlugin(f.call)
-	p.cfg = map[string]string{"rules_file": "bad.toml"}
+	f.values[rulesStoreKey], _ = json.Marshal(f.files["bad.toml"])
 	p.loadRules()
 	if !strings.Contains(p.rulesError, "Bad pattern") {
 		t.Fatalf("missing error: %q", p.rulesError)
@@ -208,7 +261,7 @@ func TestCustomRulesFollowEmbeddedDefaults(t *testing.T) {
 	f := newFake()
 	f.files = map[string]string{"rules.toml": string(content)}
 	p := newPlugin(f.call)
-	p.cfg = map[string]string{"rules_file": "rules.toml"}
+	f.values[rulesStoreKey], _ = json.Marshal(f.files["rules.toml"])
 	p.loadRules()
 	if p.rulesError != "" {
 		t.Fatal(p.rulesError)
@@ -265,7 +318,7 @@ pattern = ' HD$'
 replacement = ''
 `}
 	p := newPlugin(f.call)
-	p.cfg = map[string]string{"rules_file": "rules.toml"}
+	f.values[rulesStoreKey], _ = json.Marshal(f.files["rules.toml"])
 	p.loadRules()
 	if p.rulesError != "" {
 		t.Fatal(p.rulesError)
@@ -298,7 +351,7 @@ func TestInvalidProfileFallsBackAndDoesNotExposePath(t *testing.T) {
 	f := newFake()
 	f.files = map[string]string{"bad.toml": "[[profile]]\nname='Bad'\npath_pattern='('\n"}
 	p := newPlugin(f.call)
-	p.cfg = map[string]string{"rules_file": "bad.toml"}
+	f.values[rulesStoreKey], _ = json.Marshal(f.files["bad.toml"])
 	p.loadRules()
 	if !strings.Contains(p.rulesError, "profile Bad") {
 		t.Fatalf("missing error: %q", p.rulesError)
@@ -339,7 +392,7 @@ func TestYouTubeEquipmentSuffixBeforeArtistSplit(t *testing.T) {
 	f := newFake()
 	f.files = map[string]string{"rules.toml": string(content)}
 	p := newPlugin(f.call)
-	p.cfg = map[string]string{"rules_file": "rules.toml"}
+	f.values[rulesStoreKey], _ = json.Marshal(f.files["rules.toml"])
 	p.loadRules()
 	if p.rulesError != "" {
 		t.Fatal(p.rulesError)
