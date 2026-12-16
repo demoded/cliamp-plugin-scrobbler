@@ -1,12 +1,9 @@
 package main
 
 import (
-	"encoding/json"
-	cliamp "example.org/guest/sdk"
+	scrobbler "example.org/guest/src"
+	cliamp "example.org/guest/src/sdk"
 )
 
-var plugin = newPlugin(cliamp.Call)
-
-func main()                                                     {}
-func init()                                                     { cliamp.Handle = handle }
-func handle(method string, params json.RawMessage) (any, error) { return plugin.handle(method, params) }
+func main() {}
+func init() { cliamp.Handle = scrobbler.NewHandler(cliamp.Call) }

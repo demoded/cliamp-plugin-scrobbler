@@ -1,4 +1,4 @@
-package main
+package scrobbler
 
 import (
 	"crypto/md5"
@@ -14,6 +14,11 @@ import (
 )
 
 type hostCall func(string, any, any) error
+
+// NewHandler connects the scrobbler to the cliamp host services.
+func NewHandler(call func(string, any, any) error) func(string, json.RawMessage) (any, error) {
+	return newPlugin(call).handle
+}
 
 type track struct {
 	Title    string  `json:"title"`

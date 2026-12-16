@@ -1,4 +1,4 @@
-package main
+package scrobbler
 
 import (
 	_ "embed"
