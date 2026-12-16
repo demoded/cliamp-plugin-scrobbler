@@ -1,0 +1,32 @@
+# Rules are applied from top to bottom. Remove a rule or set enabled = false
+# to disable it. See README.md for syntax and examples.
+
+[[rule]]
+name = "Remove channel suffix"
+type = "replace"
+field = "title"
+pattern = '\s*\|.*$'
+replacement = ''
+
+[[rule]]
+name = "Remove bracketed text"
+type = "replace"
+field = "title"
+pattern = '\s*(\([^()]*\)|\[[^\[\]]*\])'
+replacement = ''
+repeat = true
+
+[[rule]]
+name = "Artist and title from track name"
+type = "extract"
+source = "title"
+pattern = '^(.+?)[-–—:](.+)$'
+artist = '$1'
+title = '$2'
+
+[[rule]]
+name = "Remove Topic suffix"
+type = "replace"
+field = "artist"
+pattern = '(?i)\s+-\s+topic\s*$'
+replacement = ''

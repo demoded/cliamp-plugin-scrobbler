@@ -1,0 +1,29 @@
+# Example custom rule. Custom rules run after the embedded defaults.
+
+[[profile]]
+name = "YouTube"
+path_pattern = '(?i)^(https?://((www|m|music)\.)?(youtube\.com|youtu\.be)/|ytsearch[0-9]*:)'
+use_defaults = true
+
+[[profile.rule]]
+name = "Remove Technics and Hana equipment suffix"
+stage = "before"
+type = "replace"
+field = "title"
+pattern = '(?i)\s*-\s*technics\s+1200g\s*/\s*hana\s+mh\s*$'
+replacement = ''
+
+[[profile.rule]]
+name = "Remove bracketed year or vinyl details"
+stage = "before"
+type = "replace"
+field = "title"
+pattern = '(?i)\s*(\([^()]*([0-9]{4}|vinyl)[^()]*\)|\[[^\[\]]*([0-9]{4}|vinyl)[^\[\]]*\])'
+replacement = ''
+
+[[rule]]
+name = "Remove vinyl suffix"
+type = "replace"
+field = "title"
+pattern = '(?i)\s+vinyl\s*$'
+replacement = ''

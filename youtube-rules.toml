@@ -1,0 +1,66 @@
+# YouTube rules adapted from Web Scrobbler metadata-filter v3.3.0 (MIT).
+# See THIRD-PARTY-NOTICES.md.
+[[rule]]
+name = "Remove leading track number"
+type = "replace"
+field = "title"
+pattern = '^\s*([a-zA-Z]{1,2}|[0-9]{1,2})[1-9]?\.\s+'
+replacement = ''
+
+[[rule]]
+name = "Remove pipe suffix"
+type = "replace"
+field = "title"
+pattern = '\s*\|.*$'
+replacement = ''
+
+[[rule]]
+name = "Remove square and full-width bracket labels"
+type = "replace"
+field = "title"
+pattern = '\s*(\[[^\]]+\]|【[^】]+】|（[^）]+）)'
+replacement = ''
+
+[[rule]]
+name = "Remove known video and version labels"
+type = "replace"
+field = "title"
+pattern = '(?i)\s*\(([^)]*(version|lyrics?|original (video|song)|album\s*track)[^)]*|(of+icial\s*)?((music|hd|track)\s*)?(video|audio|stream|visuali[sz]er|visuali[sz]ation)|of+icial|[0-9]{4}|letra|en\s+vivo)\)'
+replacement = ''
+
+[[rule]]
+name = "Remove trailing video labels"
+type = "replace"
+field = "title"
+pattern = '(?i)\s*-\s*(of+icial\s*)?(music\s*)?(video|audio)$|\s*\((HD|HQ|live[^)]*)\)$|\s+(HD|HQ|MV|PV)$|\.(avi|wmv|mpg|mpeg|flv)$'
+replacement = ''
+repeat = true
+
+[[rule]]
+name = "Remove extra video descriptions"
+type = "replace"
+field = "title"
+pattern = '(?i)(vid[ée]o\s*)?clip\s+of+ici[ae]l|of+iziel+es\s*video|vid[ée]o\s*clip|\s+clip|full\s*album|sub\s*español'
+replacement = ''
+
+[[rule]]
+name = "Remove enclosing punctuation"
+type = "replace"
+field = "title"
+pattern = '^[/,:;~\s"-]+|[/,:;~\s"-]+$'
+replacement = ''
+
+[[rule]]
+name = "Artist and title"
+type = "extract"
+source = "title"
+pattern = '^(.+?)(\s+[-–—]\s+|:\s*|\s+~\s+)(.+)$'
+artist = '$1'
+title = '$3'
+
+[[rule]]
+name = "Remove Topic suffix"
+type = "replace"
+field = "artist"
+pattern = '(?i)\s+-\s+topic\s*$'
+replacement = ''
