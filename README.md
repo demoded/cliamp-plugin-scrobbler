@@ -17,20 +17,18 @@ Review and approve the permissions shown by cliamp. Create a [Last.fm API applic
 
 ## Connect Last.fm
 
-On Windows, close cliamp, then run the script from the directory containing `cliamp.exe`. The script opens the Scrobbler setup form, starts a temporary cliamp session and guides you through authorizing Last.fm in your browser:
+On Windows, copy [`setup-scrobbler.ps1`](scripts/setup-scrobbler.ps1) next to `cliamp.exe`. Close cliamp, open PowerShell in that directory and run:
 
 ```powershell
-Set-Location 'C:\andy\cliamp'
-& 'C:\Andy\git\cliamp-scrobbler\scripts\setup-scrobbler.ps1'
+.\setup-scrobbler.ps1
 ```
 
-Adjust the paths above for your installation. To run the script from another directory, pass `-CliampPath` with the path to `cliamp.exe`. Save the setup form with Ctrl+S and exit it, approve the request in the browser, then press Enter in the terminal. The script closes the temporary session when finished. It does not stop an existing cliamp player; close it before running the script so the session loads the saved settings.
+The script opens the Scrobbler setup form and guides you through authorization. Save the form with Ctrl+S and exit it, approve the request in your browser, then press Enter in the terminal. The script closes its temporary cliamp session when finished. To run it from another directory, pass `-CliampPath` with the path to `cliamp.exe`.
 
-On Linux, close cliamp and run the shell script from the directory containing the `cliamp` executable:
+On Linux, copy [`setup-scrobbler.sh`](scripts/setup-scrobbler.sh) next to the `cliamp` executable. Close cliamp, open a terminal in that directory and run:
 
 ```sh
-cd /path/to/cliamp-directory
-sh /path/to/cliamp-scrobbler/scripts/setup-scrobbler.sh
+sh ./setup-scrobbler.sh
 ```
 
 To run from another directory, pass the executable path, for example `sh /path/to/cliamp-scrobbler/scripts/setup-scrobbler.sh /usr/local/bin/cliamp`. The script opens the setup form and offers the authorization URL, then closes its temporary cliamp session. If available, `xdg-open` also opens the URL in your browser.
@@ -65,7 +63,7 @@ Commands require cliamp to be running. `cliamp plugins logs scrobbler` shows dia
 
 ## Custom metadata rules
 
-The plugin includes built-in default rules. To use custom rules, copy the sample [scrobbler-rules.toml](scrobbler-rules.toml) to a location you can edit. It includes a global example that removes a trailing `vinyl` and a YouTube-specific equipment suffix rule. Enter its **absolute path** in the optional `Custom rules file path` field of `cliamp setup scrobbler`, save, and restart cliamp. For example, on Windows use `C:\Users\andy\Documents\scrobbler-rules.toml`; on Linux use `/home/your-user/scrobbler-rules.toml`. The file can be anywhere cliamp's filesystem service permits reading; do not place it inside cliamp's protected plugin or credential files.
+The plugin includes built-in default rules. To use custom rules, copy the sample [scrobbler-rules.toml](scrobbler-rules.toml) to a location you can edit. It includes a global example that removes a trailing `vinyl` and a YouTube-specific equipment suffix rule. Enter its **absolute path** in the optional `Custom rules file path` field of `cliamp setup scrobbler`, save, and restart cliamp. For example, on Windows use `C:\Users\your-user\Documents\scrobbler-rules.toml`; on Linux use `/home/your-user/scrobbler-rules.toml`. The file can be anywhere cliamp's filesystem service permits reading; do not place it inside cliamp's protected plugin or credential files.
 
 By default, the applicable embedded rules run first, followed by global custom rules. Profile rules can also run before the embedded rules, as described below. Leave the path empty to use only the defaults. Restart cliamp after changing the file. If it cannot be read or contains an error, the plugin logs the error and uses the defaults. The `fs` permission allows the plugin to read files; review and approve the changed permissions when updating.
 
