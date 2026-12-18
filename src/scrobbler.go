@@ -153,7 +153,7 @@ func (p *pluginState) request(method string, args map[string]string, signed, ses
 		return nil, err
 	}
 	if sessionRequired && sk == "" {
-		return nil, errors.New("authorize Last.fm with auth-start and auth-finish")
+		return nil, errors.New("authorize Last.fm with lastfm-auth-start and lastfm-auth-finish")
 	}
 	return p.serviceRequest("Last.fm", "https://ws.audioscrobbler.com/2.0/", key, secret, sk, method, args, signed, sessionRequired)
 }
@@ -218,12 +218,12 @@ func (p *pluginState) authStart() (any, error) {
 	}
 	u := "https://www.last.fm/api/auth/?" + url.Values{"api_key": {p.cfg["api_key"]}, "token": {token}}.Encode()
 	_ = p.call("browser.open", map[string]string{"url": u}, nil)
-	return "Authorize Scrobbler at " + u + " then run cliamp plugins call scrobbler auth-finish", nil
+	return "Authorize Scrobbler at " + u + " then run cliamp plugins call scrobbler lastfm-auth-finish", nil
 }
 func (p *pluginState) authFinish() (any, error) {
 	token := p.secret("auth_token")
 	if token == "" {
-		return nil, errors.New("run auth-start first")
+		return nil, errors.New("run lastfm-auth-start first")
 	}
 	data, err := p.request("auth.getSession", map[string]string{"token": token}, true, false)
 	if err != nil {
@@ -457,9 +457,9 @@ func (p *pluginState) handle(method string, raw json.RawMessage) (any, error) {
 		return p.getRules()
 	case "command.rules-clear":
 		return p.clearRules()
-	case "command.auth-start":
+	case "command.lastfm-auth-start":
 		return p.authStart()
-	case "command.auth-finish":
+	case "command.lastfm-auth-finish":
 		return p.authFinish()
 	case "command.librefm-auth-start":
 		return p.libreFMAuthStart()

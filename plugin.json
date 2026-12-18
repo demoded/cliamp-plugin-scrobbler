@@ -6,7 +6,7 @@
   "description": "Scrobble to Last.fm, ListenBrainz and Libre.fm and manage Last.fm loved tracks.",
   "permissions": ["http", "credentials", "browser", "keymap"],
   "events": ["app.start", "track.change", "playback.state", "playback.stop", "app.quit"],
-  "commands": ["ping", "auth-start", "auth-finish", "librefm-auth-start", "librefm-auth-finish", "status", "retry", "rules-test", "rules-set", "rules-get", "rules-clear"],
+  "commands": ["ping", "lastfm-auth-start", "lastfm-auth-finish", "librefm-auth-start", "librefm-auth-finish", "status", "retry", "rules-test", "rules-set", "rules-get", "rules-clear"],
   "keys": {"alt+h": "Love or unlove on Last.fm", "&": "Toggle scrobbling for this session"},
   "fields": [
     {"key":"api_key", "label":"Last.fm API key"},

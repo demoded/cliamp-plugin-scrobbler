@@ -64,7 +64,7 @@ if [ "$ready" != true ]; then
 fi
 
 printf '%s\n' 'Requesting Last.fm authorization...'
-if ! auth_output=$("$cliamp" plugins call scrobbler auth-start 2>&1); then
+if ! auth_output=$("$cliamp" plugins call scrobbler lastfm-auth-start 2>&1); then
     printf 'Could not start Last.fm authorization: %s\n' "$auth_output" >&2
     exit 1
 fi
@@ -86,7 +86,7 @@ while :; do
         exit 1
     fi
     case "$response" in q|Q|quit|QUIT) printf '%s\n' 'Authorization cancelled.'; exit 0 ;; esac
-    if finish_output=$("$cliamp" plugins call scrobbler auth-finish 2>&1); then
+    if finish_output=$("$cliamp" plugins call scrobbler lastfm-auth-finish 2>&1); then
         printf '%s\n' "$finish_output" 'Last.fm is connected. You can now start cliamp normally.'
         break
     fi

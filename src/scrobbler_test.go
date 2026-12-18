@@ -575,13 +575,13 @@ func TestAuthorization(t *testing.T) {
 	f := newFake()
 	p := newPlugin(f.call)
 	p.cfg = map[string]string{"api_key": "key"}
-	if _, err := p.authStart(); err != nil {
+	if _, err := p.handle("command.lastfm-auth-start", nil); err != nil {
 		t.Fatal(err)
 	}
 	if f.secrets["auth_token"] != "testtoken" {
 		t.Fatal("token not saved")
 	}
-	if _, err := p.authFinish(); err != nil {
+	if _, err := p.handle("command.lastfm-auth-finish", nil); err != nil {
 		t.Fatal(err)
 	}
 	if f.secrets["session_key"] != "newkey" || f.secrets["username"] != "newuser" || f.secrets["auth_token"] != "" {

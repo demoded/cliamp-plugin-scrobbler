@@ -35,13 +35,13 @@ To run the script from another directory, pass the executable path: `-CliampPath
 For the manual flow, run `cliamp setup scrobbler`, save your API key and shared secret, start cliamp, and run from another terminal:
 
 ```powershell
-cliamp plugins call scrobbler auth-start
+cliamp plugins call scrobbler lastfm-auth-start
 ```
 
 Open the URL shown by the command if your browser does not open automatically, sign in and approve the application. Then run:
 
 ```powershell
-cliamp plugins call scrobbler auth-finish
+cliamp plugins call scrobbler lastfm-auth-finish
 cliamp plugins call scrobbler status
 ```
 

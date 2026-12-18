@@ -36,7 +36,7 @@ try {
     if (-not $ready) { throw 'Scrobbler did not start. Check that it is installed, approved and enabled.' }
 
     Write-Host 'Requesting Last.fm authorization...'
-    $authOutput = & $cliampExecutable plugins call scrobbler auth-start 2>&1
+    $authOutput = & $cliampExecutable plugins call scrobbler lastfm-auth-start 2>&1
     if ($LASTEXITCODE -ne 0) { throw "Could not start Last.fm authorization: $authOutput" }
     $authText = ($authOutput | Out-String).Trim()
     $urlMatch = [regex]::Match($authText, 'https://www\.last\.fm/api/auth/\?[^\s"'']+')
@@ -49,7 +49,7 @@ try {
     while ($true) {
         $response = Read-Host 'After approving, press Enter to finish (or type q to cancel)'
         if ($response -match '^(q|quit)$') { Write-Host 'Authorization cancelled.'; return }
-        $finishOutput = & $cliampExecutable plugins call scrobbler auth-finish 2>&1
+        $finishOutput = & $cliampExecutable plugins call scrobbler lastfm-auth-finish 2>&1
         if ($LASTEXITCODE -eq 0) {
             Write-Host ($finishOutput | Out-String).Trim()
             Write-Host 'Last.fm is connected. You can now start cliamp normally.'
