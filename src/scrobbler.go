@@ -95,7 +95,7 @@ func (p *pluginState) secret(key string) string {
 	return strings.TrimSpace(s)
 }
 func (p *pluginState) lastFMConfigured() bool {
-	return strings.TrimSpace(p.cfg["api_key"]) != "" || p.secret("session_key") != ""
+	return strings.TrimSpace(p.cfg["lastfm_api_key"]) != "" || p.secret("session_key") != ""
 }
 func (p *pluginState) listenBrainzEnabled() bool {
 	return !strings.EqualFold(strings.TrimSpace(p.cfg["listenbrainz_enabled"]), "false") && p.secret("listenbrainz_token") != ""
@@ -113,8 +113,8 @@ func (p *pluginState) config() error {
 	return nil
 }
 func (p *pluginState) credentials() (string, string, string, error) {
-	key := strings.TrimSpace(p.cfg["api_key"])
-	secret := p.secret("api_secret")
+	key := strings.TrimSpace(p.cfg["lastfm_api_key"])
+	secret := p.secret("lastfm_api_secret")
 	session := p.secret("session_key")
 	if key == "" || secret == "" {
 		return "", "", "", errors.New("configure your Last.fm API key and shared secret in cliamp setup scrobbler")
@@ -216,7 +216,7 @@ func (p *pluginState) authStart() (any, error) {
 	if err = p.call("credentials.set", map[string]any{"key": "auth_token", "value": token}, nil); err != nil {
 		return nil, err
 	}
-	u := "https://www.last.fm/api/auth/?" + url.Values{"api_key": {p.cfg["api_key"]}, "token": {token}}.Encode()
+	u := "https://www.last.fm/api/auth/?" + url.Values{"api_key": {p.cfg["lastfm_api_key"]}, "token": {token}}.Encode()
 	_ = p.call("browser.open", map[string]string{"url": u}, nil)
 	return "Authorize Scrobbler at " + u + " then run cliamp plugins call scrobbler lastfm-auth-finish", nil
 }

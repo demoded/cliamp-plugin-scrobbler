@@ -3,8 +3,8 @@
   "needs": ["Last.fm: create an API account at https://www.last.fm/api/account/create", "ListenBrainz: get your user token at https://listenbrainz.org/settings/", "Libre.fm: sign in to your Libre.fm account"],
   "next": "Save and restart cliamp. Use auth-lastfm or auth-librefm to authorize that service, as described in the README.",
   "fields": {
-    "api_key": {"help": "The key for your Last.fm API application; leave blank if using only ListenBrainz."},
-    "api_secret": {"help": "Your Last.fm application shared secret."},
+    "lastfm_api_key": {"help": "The key for your Last.fm API application; leave blank if using only other services."},
+    "lastfm_api_secret": {"help": "Your Last.fm application shared secret."},
     "listenbrainz_token": {"help": "Your ListenBrainz user token from ListenBrainz settings."},
     "listenbrainz_enabled": {"choices": ["true", "false"], "default": "true", "help": "Set false to pause ListenBrainz submissions and retries."},
     "librefm_enabled": {"choices": ["false", "true"], "default": "false", "help": "Enable Libre.fm, then run auth-librefm to authorize it."},

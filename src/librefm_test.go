@@ -49,7 +49,7 @@ func TestLibreFMPlaybackAndRetryIsolation(t *testing.T) {
 	f.secrets["listenbrainz_token"] = "brainz-token"
 	f.libreFail = true
 	p := newPlugin(f.call)
-	p.cfg = map[string]string{"api_key": "key", "librefm_enabled": "true"}
+	p.cfg = map[string]string{"lastfm_api_key": "key", "librefm_enabled": "true"}
 	p.nowPlaying = true
 	if _, err := p.handle("track.change", json.RawMessage(`{"title":"Artist - Song (Official Video)","artist":"Channel","duration":100}`)); err != nil {
 		t.Fatal(err)

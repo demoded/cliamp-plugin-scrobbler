@@ -69,7 +69,7 @@ func TestListenBrainzIndependentRetry(t *testing.T) {
 	f.secrets["listenbrainz_token"] = "token"
 	f.listenBrainzStatus = 401
 	p := newPlugin(f.call)
-	p.cfg = map[string]string{"api_key": "key"}
+	p.cfg = map[string]string{"lastfm_api_key": "key"}
 	p.current = &session{track: track{Artist: "Artist", Title: "Song", Duration: 100}, started: 100000, listened: 50}
 	if err := p.onState(track{Status: "playing"}); err != nil {
 		t.Fatal(err)
@@ -117,7 +117,7 @@ func TestListenBrainzProceedsWhenLastFMIsOffline(t *testing.T) {
 	f.secrets["listenbrainz_token"] = "token"
 	f.fail = true
 	p := newPlugin(f.call)
-	p.cfg = map[string]string{"api_key": "key"}
+	p.cfg = map[string]string{"lastfm_api_key": "key"}
 	p.current = &session{track: track{Artist: "Artist", Title: "Song", Duration: 100}, started: 100000, listened: 50}
 	if err := p.onState(track{Status: "playing"}); err != nil {
 		t.Fatal(err)
