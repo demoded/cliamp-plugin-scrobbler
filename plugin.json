@@ -2,8 +2,8 @@
   "abi": 1,
   "id": "scrobbler",
   "name": "Scrobbler",
-  "version": "0.1.1",
-  "description": "Scrobble to Last.fm and manage loved tracks.",
+  "version": "0.2.0",
+  "description": "Scrobble to Last.fm and ListenBrainz and manage Last.fm loved tracks.",
   "permissions": ["http", "credentials", "browser", "keymap"],
   "events": ["app.start", "track.change", "playback.state", "playback.stop", "app.quit"],
   "commands": ["ping", "auth-start", "auth-finish", "status", "retry", "rules-test", "rules-set", "rules-get", "rules-clear"],
@@ -11,8 +11,10 @@
   "fields": [
     {"key":"api_key", "label":"Last.fm API key"},
     {"key":"api_secret", "label":"Last.fm API shared secret", "secret":true},
+    {"key":"listenbrainz_token", "label":"ListenBrainz user token", "secret":true},
+    {"key":"listenbrainz_enabled", "label":"ListenBrainz enabled"},
     {"key":"threshold", "label":"Listening threshold (0 to 1)"},
     {"key":"now_playing", "label":"Send now playing (true or false)"},
-    {"key":"scrobbling_enabled", "label":"Last.fm scrobbling enabled"}
+    {"key":"scrobbling_enabled", "label":"Scrobbling enabled"}
   ]
 }

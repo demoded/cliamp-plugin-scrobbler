@@ -38,15 +38,16 @@ type scrobble struct {
 	Timestamp int64  `json:"timestamp"`
 }
 type session struct {
-	track            track
-	started          int64
-	listened         float64
-	lastPosition     float64
-	lastTime         int64
-	lastPlaying      bool
-	submitted        bool
-	nowSent          bool
-	trackingNotified bool
+	track                 track
+	started               int64
+	listened              float64
+	lastPosition          float64
+	lastTime              int64
+	lastPlaying           bool
+	submitted             bool
+	listenBrainzSubmitted bool
+	nowSent               bool
+	trackingNotified      bool
 }
 type pluginState struct {
 	call        hostCall
@@ -91,6 +92,12 @@ func (p *pluginState) secret(key string) string {
 	var s string
 	_ = p.call("credentials.get", map[string]string{"key": key}, &s)
 	return strings.TrimSpace(s)
+}
+func (p *pluginState) lastFMConfigured() bool {
+	return strings.TrimSpace(p.cfg["api_key"]) != "" || p.secret("session_key") != ""
+}
+func (p *pluginState) listenBrainzEnabled() bool {
+	return !strings.EqualFold(strings.TrimSpace(p.cfg["listenbrainz_enabled"]), "false") && p.secret("listenbrainz_token") != ""
 }
 func (p *pluginState) config() error {
 	if err := p.call("config", nil, &p.cfg); err != nil {
@@ -328,8 +335,15 @@ func (p *pluginState) nowPlayingSend() {
 		return
 	}
 	p.current.nowSent = true
-	if _, err := p.request("track.updateNowPlaying", paramsFor(p.current.item()), true, true); err != nil {
-		p.log("warn", "Now playing: "+err.Error())
+	if p.lastFMConfigured() {
+		if _, err := p.request("track.updateNowPlaying", paramsFor(p.current.item()), true, true); err != nil {
+			p.log("warn", "Last.fm now playing: "+err.Error())
+		}
+	}
+	if p.listenBrainzEnabled() {
+		if err := p.submitListenBrainz(p.current.item(), true); err != nil {
+			p.log("warn", "ListenBrainz now playing: "+err.Error())
+		}
 	}
 }
 func (p *pluginState) onState(t track) error {
@@ -358,8 +372,15 @@ func (p *pluginState) onState(t track) error {
 	} else {
 		s.nowSent = false
 	}
-	if p.enabled && valid(s.track) && s.listened >= s.track.Duration*p.threshold {
-		return p.record()
+	if p.enabled && valid(s.track) {
+		var lastFMErr, listenBrainzErr error
+		if p.lastFMConfigured() && s.listened >= s.track.Duration*p.threshold {
+			lastFMErr = p.record()
+		}
+		if p.listenBrainzEnabled() && s.listened >= math.Min(s.track.Duration*0.5, 240) {
+			listenBrainzErr = p.recordListenBrainz()
+		}
+		return errors.Join(lastFMErr, listenBrainzErr)
 	}
 	return nil
 }
@@ -429,9 +450,13 @@ func (p *pluginState) handle(method string, raw json.RawMessage) (any, error) {
 		if err := p.call("store.get", map[string]string{"key": "queue"}, &queue); err != nil {
 			return nil, err
 		}
-		return map[string]any{"enabled": p.enabled, "connected": p.secret("session_key") != "", "username": p.secret("username"), "queued": len(queue)}, nil
+		var listenBrainzQueue []scrobble
+		if err := p.call("store.get", map[string]string{"key": "listenbrainz_queue"}, &listenBrainzQueue); err != nil {
+			return nil, err
+		}
+		return map[string]any{"enabled": p.enabled, "connected": p.secret("session_key") != "", "username": p.secret("username"), "queued": len(queue), "listenbrainz_configured": p.secret("listenbrainz_token") != "", "listenbrainz_queued": len(listenBrainzQueue)}, nil
 	case "command.retry":
-		if err := p.flush(); err != nil {
+		if err := errors.Join(p.flush(), p.flushListenBrainz()); err != nil {
 			return nil, err
 		}
 		return "Retry completed", nil
@@ -481,6 +506,9 @@ func (p *pluginState) handle(method string, raw json.RawMessage) (any, error) {
 		if p.enabled {
 			if err := p.flush(); err != nil {
 				p.log("warn", "Retry: "+err.Error())
+			}
+			if err := p.flushListenBrainz(); err != nil {
+				p.log("warn", "ListenBrainz retry: "+err.Error())
 			}
 		}
 		return nil, nil

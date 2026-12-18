@@ -13,15 +13,18 @@ import (
 )
 
 type fakeHost struct {
-	now       int64
-	values    map[string]json.RawMessage
-	secrets   map[string]string
-	requests  []url.Values
-	fail      bool
-	ignored   bool
-	files     map[string]string
-	messages  []string
-	storeFail bool
+	now                  int64
+	values               map[string]json.RawMessage
+	secrets              map[string]string
+	requests             []url.Values
+	listenBrainzRequests []map[string]any
+	listenBrainzFail     bool
+	listenBrainzStatus   int
+	fail                 bool
+	ignored              bool
+	files                map[string]string
+	messages             []string
+	storeFail            bool
 }
 
 func newFake() *fakeHost {
@@ -77,6 +80,17 @@ func (f *fakeHost) call(method string, params, out any) error {
 		}
 		return copyResult(out, content)
 	case "http.post", "http.get":
+		if fmt.Sprint(m["url"]) == "https://api.listenbrainz.org/1/submit-listens" {
+			f.listenBrainzRequests = append(f.listenBrainzRequests, m)
+			if f.listenBrainzFail {
+				return errors.New("offline")
+			}
+			status := f.listenBrainzStatus
+			if status == 0 {
+				status = 200
+			}
+			return copyResult(out, map[string]any{"status": status, "body": `{"status":"ok"}`})
+		}
 		query := fmt.Sprint(m["body"])
 		if method == "http.get" {
 			u, err := url.Parse(fmt.Sprint(m["url"]))

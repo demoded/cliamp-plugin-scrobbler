@@ -1,6 +1,6 @@
 # Scrobbler for cliamp 3
 
-A WebAssembly playback hook for [cliamp](https://github.com/bjarneo/cliamp). Last.fm is the first supported scrobbling service. The behavior is based on [aloglu/cliamp-scrobble](https://github.com/aloglu/cliamp-scrobble), the MIT-licensed Lua plugin.
+A WebAssembly playback hook for [cliamp](https://github.com/bjarneo/cliamp), supporting Last.fm and ListenBrainz independently or together. The Last.fm behavior is based on [aloglu/cliamp-scrobble](https://github.com/aloglu/cliamp-scrobble), the MIT-licensed Lua plugin.
 
 ## Build and install
 
@@ -55,16 +55,20 @@ cliamp plugins call scrobbler status
 
 The session key and API secret are stored in cliamp's plugin credential store. cliamp protects this file with filesystem permissions; it is not encrypted. Do not share the authorization URL while authorization is pending, or share the credentials file. The API key and secret belong to your own Last.fm application. Your Last.fm account can revoke an application's authorization.
 
+## Connect ListenBrainz
+
+Copy your user token from [ListenBrainz settings](https://listenbrainz.org/settings/). Close cliamp, run `cliamp setup scrobbler`, enter it in **ListenBrainz user token**, save with `Ctrl+S`, and restart cliamp. No Last.fm credentials are needed if you only use ListenBrainz. If both services are configured, listens go to both. Set **ListenBrainz enabled** to `false` to pause ListenBrainz submissions and retries. The token is stored in cliamp's plugin credential store, which is protected by filesystem permissions but is not encrypted. `cliamp plugins call scrobbler status` reports whether a token is configured and the number of queued ListenBrainz listens; it does not validate the token.
+
 ## Playback
 
-- The default threshold is 0.5 (50% of actual playback); configure a value greater than 0 and up to 1 in setup.
+- Last.fm defaults to 0.5 (50% of actual playback); configure a value greater than 0 and up to 1 in setup. ListenBrainz follows its API guideline: 50% or four minutes of actual playback, whichever comes first.
 - Tracks must have an artist, title and a known duration over 30 seconds. Forward seeks and pauses do not count as listening. Tracks with unknown durations are skipped.
 - Before sending metadata to Last.fm, the plugin removes the first `|` and everything after it from titles, text in parentheses or square brackets from titles, and a trailing `- Topic` from artists. This removes details such as `(Official Video)`, `(Live)` and `[Remix]`.
 - A track title containing a colon, hyphen, en dash or em dash is split at the first such character into artist and title, replacing the source's artist or channel name. Both sides must be nonempty. Bracketed text is removed before this split.
 - Optional now-playing updates are disabled by default; enable `now_playing` in setup.
 - `Alt+H` toggles the current track's Last.fm love state. Loving a valid track before the threshold also scrobbles it, matching the reference plugin. cliamp 3 reserves the original `*` shortcut for ratings.
 - `&` toggles automatic scrobbling and now-playing for the current cliamp session. The love shortcut remains available.
-- Failed submissions remain in the plugin data store for retries, subject to a maximum of 1,000 entries. cliamp retries one queued scrobble per minute while enabled; use `cliamp plugins call scrobbler retry` for a manual attempt. A scrobble explicitly ignored by Last.fm is removed and logged. Authentication and API errors need to be resolved before retries can succeed.
+- Failed submissions remain in separate service queues in the plugin data store, up to 1,000 entries per service. cliamp retries one queued submission per service per minute while enabled; use `cliamp plugins call scrobbler retry` for a manual attempt. A scrobble explicitly ignored by Last.fm is removed and logged. Authentication and API errors need to be resolved before retries can succeed.
 
 Commands require cliamp to be running. `cliamp plugins logs scrobbler` shows diagnostic messages. Avoid enabling another Last.fm scrobbler for the same playback source, as that can create duplicate scrobbles.
 
