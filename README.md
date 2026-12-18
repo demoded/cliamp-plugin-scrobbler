@@ -1,6 +1,6 @@
 # Scrobbler for cliamp 3
 
-A WebAssembly playback hook for [cliamp](https://github.com/bjarneo/cliamp), supporting Last.fm and ListenBrainz independently or together. The Last.fm behavior is based on [aloglu/cliamp-scrobble](https://github.com/aloglu/cliamp-scrobble), the MIT-licensed Lua plugin.
+A WebAssembly playback hook for [cliamp](https://github.com/bjarneo/cliamp), supporting Last.fm, ListenBrainz and Libre.fm independently or together. The Last.fm behavior is based on [aloglu/cliamp-scrobble](https://github.com/aloglu/cliamp-scrobble), the MIT-licensed Lua plugin.
 
 ## Build and install
 
@@ -14,42 +14,34 @@ cliamp plugins install demoded\cliamp-plugin-scrobbler
 
 Create a [Last.fm API application](https://www.last.fm/api/account/create) to obtain a key and shared secret.
 
-Use supported scripts to approve access and retrieve session key
+Close cliamp, copy the appropriate script next to the cliamp executable, and run it from that directory:
 
-On Windows, copy [`setup-scrobbler.ps1`](scripts/setup-scrobbler.ps1) next to `cliamp.exe`. Close cliamp, open PowerShell in that directory and run.
-On Linux, copy [`setup-scrobbler.sh`](scripts/setup-scrobbler.sh) next to the `cliamp` executable. Close cliamp, open a terminal in that directory and run:
+Windows ([auth-lastfm.ps1](scripts/auth-lastfm.ps1)):
 
-The script 
-- opens the Scrobbler setup form and guides you through authorization.
-- enter API key and Shared secret
-- Save the plugin settings with `Ctrl+S` and exit it with `q`
-- Web browser will popup with a LastFM request to approve the connection
-- close the browser
-- back in the terminal press Enter to finish the authentication.
-
-The script closes its temporary cliamp session when finished. 
-
-Both Windows and Linux scripts could be executed from any folder outside the cliamp. You'd need to app a path to the cliamp in that case.
 ```powershell
-.\setup-scrobbler.ps1 -CliampPath` `path\to\cliamp.exe`
+.\auth-lastfm.ps1
 ```
+
+Linux ([auth-lastfm.sh](scripts/auth-lastfm.sh)):
 
 ```bash
-sh /path/to/cliamp-scrobbler/scripts/setup-scrobbler.sh /usr/local/bin/cliamp
+sh ./auth-lastfm.sh
 ```
 
-The scripts are distributed with the source; installing `scrobbler.wasm` alone does not install them. 
-The manual flow remains available on any supported OS. 
-Run `cliamp setup scrobbler` and save API key and Shared secret, then run:
+Enter your Last.fm API key and shared secret in the setup form, save with `Ctrl+S`, and exit with `q`. Approve the request in your browser, then press Enter in the terminal. The script closes its temporary cliamp session when finished.
+
+To run the script from another directory, pass the executable path: `-CliampPath path\to\cliamp.exe` on Windows, or as the first argument on Linux, for example `sh ./auth-lastfm.sh /usr/local/bin/cliamp`. The scripts are distributed with the source; installing `scrobbler.wasm` alone does not install them.
+
+For the manual flow, run `cliamp setup scrobbler`, save your API key and shared secret, start cliamp, and run from another terminal:
 
 ```powershell
-cliamp plugins call scrobbler auth-start
+cliamp plugins call scrobbler lastfm-auth-start
 ```
 
 Open the URL shown by the command if your browser does not open automatically, sign in and approve the application. Then run:
 
 ```powershell
-cliamp plugins call scrobbler auth-finish
+cliamp plugins call scrobbler lastfm-auth-finish
 cliamp plugins call scrobbler status
 ```
 
@@ -59,9 +51,42 @@ The session key and API secret are stored in cliamp's plugin credential store. c
 
 Copy your user token from [ListenBrainz settings](https://listenbrainz.org/settings/). Close cliamp, run `cliamp setup scrobbler`, enter it in **ListenBrainz user token**, save with `Ctrl+S`, and restart cliamp. No Last.fm credentials are needed if you only use ListenBrainz. If both services are configured, listens go to both. Set **ListenBrainz enabled** to `false` to pause ListenBrainz submissions and retries. The token is stored in cliamp's plugin credential store, which is protected by filesystem permissions but is not encrypted. `cliamp plugins call scrobbler status` reports whether a token is configured and the number of queued ListenBrainz listens; it does not validate the token.
 
+## Connect Libre.fm
+
+Libre.fm is disabled by default. Close cliamp, copy the appropriate script next to the cliamp executable, and run it from that directory:
+
+Windows ([auth-librefm.ps1](scripts/auth-librefm.ps1)):
+
+```powershell
+.\auth-librefm.ps1
+```
+
+Linux ([auth-librefm.sh](scripts/auth-librefm.sh)):
+
+```bash
+sh ./auth-librefm.sh
+```
+
+Set **Libre.fm enabled** to `true`, save with `Ctrl+S`, and exit setup. The script starts a temporary cliamp session and guides you through Libre.fm authorization. Like the Last.fm scripts, these accept a cliamp executable path when run elsewhere.
+
+Alternatively, run `cliamp setup scrobbler`, enable Libre.fm, save, and start cliamp. From another terminal, start authorization:
+
+```sh
+cliamp plugins call scrobbler librefm-auth-start
+```
+
+Open the URL returned by the command, sign in to Libre.fm and approve access. Then run:
+
+```sh
+cliamp plugins call scrobbler librefm-auth-finish
+cliamp plugins call scrobbler status
+```
+
+No Last.fm API credentials are needed for Libre.fm. The session key is stored in cliamp's plugin credential store, protected by filesystem permissions but not encrypted. Set **Libre.fm enabled** to `false` in `cliamp setup scrobbler` and restart cliamp to pause Libre.fm submissions and retries. Pending listens must be delivered before switching to a different Libre.fm account. If Libre.fm imports listens from Last.fm, avoid enabling both paths for the same playback to prevent duplicates.
+
 ## Playback
 
-- Last.fm defaults to 0.5 (50% of actual playback); configure a value greater than 0 and up to 1 in setup. ListenBrainz follows its API guideline: 50% or four minutes of actual playback, whichever comes first.
+- Last.fm defaults to 0.5 (50% of actual playback); configure a value greater than 0 and up to 1 in setup. ListenBrainz and Libre.fm submit after 50% or four minutes of actual playback, whichever comes first.
 - Tracks must have an artist, title and a known duration over 30 seconds. Forward seeks and pauses do not count as listening. Tracks with unknown durations are skipped.
 - Before sending metadata to Last.fm, the plugin removes the first `|` and everything after it from titles, text in parentheses or square brackets from titles, and a trailing `- Topic` from artists. This removes details such as `(Official Video)`, `(Live)` and `[Remix]`.
 - A track title containing a colon, hyphen, en dash or em dash is split at the first such character into artist and title, replacing the source's artist or channel name. Both sides must be nonempty. Bracketed text is removed before this split.
@@ -199,7 +224,7 @@ cliamp plugins build .
 cliamp plugins test .\scrobbler.wasm
 ```
 
-The unit tests use a fake host and Last.fm responses; they do not make live scrobbles. A real authorization and playback test requires a Last.fm API application and account.
+The unit tests use a fake host and service responses; they do not make live scrobbles. Real authorization and playback tests require accounts with the services being tested.
 
 ## License
 

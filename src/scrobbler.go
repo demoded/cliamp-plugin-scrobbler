@@ -46,6 +46,7 @@ type session struct {
 	lastPlaying           bool
 	submitted             bool
 	listenBrainzSubmitted bool
+	libreFMSubmitted      bool
 	nowSent               bool
 	trackingNotified      bool
 }
@@ -94,7 +95,7 @@ func (p *pluginState) secret(key string) string {
 	return strings.TrimSpace(s)
 }
 func (p *pluginState) lastFMConfigured() bool {
-	return strings.TrimSpace(p.cfg["api_key"]) != "" || p.secret("session_key") != ""
+	return strings.TrimSpace(p.cfg["lastfm_api_key"]) != "" || p.secret("session_key") != ""
 }
 func (p *pluginState) listenBrainzEnabled() bool {
 	return !strings.EqualFold(strings.TrimSpace(p.cfg["listenbrainz_enabled"]), "false") && p.secret("listenbrainz_token") != ""
@@ -112,8 +113,8 @@ func (p *pluginState) config() error {
 	return nil
 }
 func (p *pluginState) credentials() (string, string, string, error) {
-	key := strings.TrimSpace(p.cfg["api_key"])
-	secret := p.secret("api_secret")
+	key := strings.TrimSpace(p.cfg["lastfm_api_key"])
+	secret := p.secret("lastfm_api_secret")
 	session := p.secret("session_key")
 	if key == "" || secret == "" {
 		return "", "", "", errors.New("configure your Last.fm API key and shared secret in cliamp setup scrobbler")
@@ -152,8 +153,11 @@ func (p *pluginState) request(method string, args map[string]string, signed, ses
 		return nil, err
 	}
 	if sessionRequired && sk == "" {
-		return nil, errors.New("authorize Last.fm with auth-start and auth-finish")
+		return nil, errors.New("authorize Last.fm with lastfm-auth-start and lastfm-auth-finish")
 	}
+	return p.serviceRequest("Last.fm", "https://ws.audioscrobbler.com/2.0/", key, secret, sk, method, args, signed, sessionRequired)
+}
+func (p *pluginState) serviceRequest(name, endpoint, key, secret, sk, method string, args map[string]string, signed, sessionRequired bool) (map[string]json.RawMessage, error) {
 	params := map[string]string{"method": method, "api_key": key}
 	for k, v := range args {
 		if v != "" {
@@ -175,27 +179,28 @@ func (p *pluginState) request(method string, args map[string]string, signed, ses
 		Status int    `json:"status"`
 		Body   string `json:"body"`
 	}
+	var err error
 	if signed {
-		err = p.call("http.post", map[string]any{"url": "https://ws.audioscrobbler.com/2.0/", "headers": map[string]string{"Content-Type": "application/x-www-form-urlencoded"}, "body": form.Encode()}, &resp)
+		err = p.call("http.post", map[string]any{"url": endpoint, "headers": map[string]string{"Content-Type": "application/x-www-form-urlencoded"}, "body": form.Encode()}, &resp)
 	} else {
-		err = p.call("http.get", map[string]any{"url": "https://ws.audioscrobbler.com/2.0/?" + form.Encode()}, &resp)
+		err = p.call("http.get", map[string]any{"url": endpoint + "?" + form.Encode()}, &resp)
 	}
 	if err != nil {
-		return nil, &apiError{Message: "Last.fm request failed", Retry: true}
+		return nil, &apiError{Message: name + " request failed", Retry: true}
 	}
 	var data map[string]json.RawMessage
 	if err = json.Unmarshal([]byte(resp.Body), &data); err != nil {
-		return nil, &apiError{Message: fmt.Sprintf("Last.fm returned invalid JSON (HTTP %d)", resp.Status), Retry: true}
+		return nil, &apiError{Message: fmt.Sprintf("%s returned invalid JSON (HTTP %d)", name, resp.Status), Retry: true}
 	}
 	if raw, ok := data["error"]; ok {
 		var code int
 		var message string
 		_ = json.Unmarshal(raw, &code)
 		_ = json.Unmarshal(data["message"], &message)
-		return nil, &apiError{Code: code, Message: fmt.Sprintf("Last.fm error %d: %s", code, message), Retry: code == 11 || code == 16 || code == 29}
+		return nil, &apiError{Code: code, Message: fmt.Sprintf("%s error %d: %s", name, code, message), Retry: code == 11 || code == 16 || code == 29}
 	}
 	if resp.Status < 200 || resp.Status >= 300 {
-		return nil, &apiError{Message: fmt.Sprintf("Last.fm HTTP %d", resp.Status), Retry: resp.Status == 429 || resp.Status >= 500}
+		return nil, &apiError{Message: fmt.Sprintf("%s HTTP %d", name, resp.Status), Retry: resp.Status == 429 || resp.Status >= 500}
 	}
 	return data, nil
 }
@@ -211,14 +216,14 @@ func (p *pluginState) authStart() (any, error) {
 	if err = p.call("credentials.set", map[string]any{"key": "auth_token", "value": token}, nil); err != nil {
 		return nil, err
 	}
-	u := "https://www.last.fm/api/auth/?" + url.Values{"api_key": {p.cfg["api_key"]}, "token": {token}}.Encode()
+	u := "https://www.last.fm/api/auth/?" + url.Values{"api_key": {p.cfg["lastfm_api_key"]}, "token": {token}}.Encode()
 	_ = p.call("browser.open", map[string]string{"url": u}, nil)
-	return "Authorize Scrobbler at " + u + " then run cliamp plugins call scrobbler auth-finish", nil
+	return "Authorize Scrobbler at " + u + " then run cliamp plugins call scrobbler lastfm-auth-finish", nil
 }
 func (p *pluginState) authFinish() (any, error) {
 	token := p.secret("auth_token")
 	if token == "" {
-		return nil, errors.New("run auth-start first")
+		return nil, errors.New("run lastfm-auth-start first")
 	}
 	data, err := p.request("auth.getSession", map[string]string{"token": token}, true, false)
 	if err != nil {
@@ -267,6 +272,9 @@ func (p *pluginState) submit(item scrobble) error {
 	if err != nil {
 		return err
 	}
+	return checkScrobbleResponse("Last.fm", data)
+}
+func checkScrobbleResponse(name string, data map[string]json.RawMessage) error {
 	var result struct {
 		Attr struct {
 			Accepted json.Number `json:"accepted"`
@@ -279,14 +287,14 @@ func (p *pluginState) submit(item scrobble) error {
 			} `json:"ignoredMessage"`
 		} `json:"scrobble"`
 	}
-	if err = json.Unmarshal(data["scrobbles"], &result); err != nil {
+	if err := json.Unmarshal(data["scrobbles"], &result); err != nil {
 		return &apiError{Message: "invalid scrobble response", Retry: true}
 	}
 	if result.Attr.Accepted != "1" {
 		if result.Attr.Ignored == "1" {
-			return &apiError{Message: "Last.fm ignored scrobble: " + result.Scrobble.Ignored.Text, Ignored: true}
+			return &apiError{Message: name + " ignored scrobble: " + result.Scrobble.Ignored.Text, Ignored: true}
 		}
-		return &apiError{Message: "Last.fm returned no scrobble acknowledgement", Retry: true}
+		return &apiError{Message: name + " returned no scrobble acknowledgement", Retry: true}
 	}
 	return nil
 }
@@ -345,6 +353,11 @@ func (p *pluginState) nowPlayingSend() {
 			p.log("warn", "ListenBrainz now playing: "+err.Error())
 		}
 	}
+	if p.libreFMEnabled() {
+		if _, err := p.libreFMRequest("track.updateNowPlaying", paramsFor(p.current.item()), true); err != nil {
+			p.log("warn", "Libre.fm now playing: "+err.Error())
+		}
+	}
 }
 func (p *pluginState) onState(t track) error {
 	s := p.current
@@ -373,14 +386,17 @@ func (p *pluginState) onState(t track) error {
 		s.nowSent = false
 	}
 	if p.enabled && valid(s.track) {
-		var lastFMErr, listenBrainzErr error
+		var lastFMErr, listenBrainzErr, libreFMErr error
 		if p.lastFMConfigured() && s.listened >= s.track.Duration*p.threshold {
 			lastFMErr = p.record()
 		}
 		if p.listenBrainzEnabled() && s.listened >= math.Min(s.track.Duration*0.5, 240) {
 			listenBrainzErr = p.recordListenBrainz()
 		}
-		return errors.Join(lastFMErr, listenBrainzErr)
+		if p.libreFMEnabled() && s.listened >= math.Min(s.track.Duration*0.5, 240) {
+			libreFMErr = p.recordLibreFM()
+		}
+		return errors.Join(lastFMErr, listenBrainzErr, libreFMErr)
 	}
 	return nil
 }
@@ -441,10 +457,14 @@ func (p *pluginState) handle(method string, raw json.RawMessage) (any, error) {
 		return p.getRules()
 	case "command.rules-clear":
 		return p.clearRules()
-	case "command.auth-start":
+	case "command.lastfm-auth-start":
 		return p.authStart()
-	case "command.auth-finish":
+	case "command.lastfm-auth-finish":
 		return p.authFinish()
+	case "command.librefm-auth-start":
+		return p.libreFMAuthStart()
+	case "command.librefm-auth-finish":
+		return p.libreFMAuthFinish()
 	case "command.status":
 		var queue []scrobble
 		if err := p.call("store.get", map[string]string{"key": "queue"}, &queue); err != nil {
@@ -454,9 +474,13 @@ func (p *pluginState) handle(method string, raw json.RawMessage) (any, error) {
 		if err := p.call("store.get", map[string]string{"key": "listenbrainz_queue"}, &listenBrainzQueue); err != nil {
 			return nil, err
 		}
-		return map[string]any{"enabled": p.enabled, "connected": p.secret("session_key") != "", "username": p.secret("username"), "queued": len(queue), "listenbrainz_configured": p.secret("listenbrainz_token") != "", "listenbrainz_queued": len(listenBrainzQueue)}, nil
+		var libreQueue []scrobble
+		if err := p.call("store.get", map[string]string{"key": libreFMQueueKey}, &libreQueue); err != nil {
+			return nil, err
+		}
+		return map[string]any{"enabled": p.enabled, "connected": p.secret("session_key") != "", "username": p.secret("username"), "queued": len(queue), "listenbrainz_configured": p.secret("listenbrainz_token") != "", "listenbrainz_queued": len(listenBrainzQueue), "librefm_connected": p.secret("librefm_session_key") != "", "librefm_username": p.secret("librefm_username"), "librefm_queued": len(libreQueue)}, nil
 	case "command.retry":
-		if err := errors.Join(p.flush(), p.flushListenBrainz()); err != nil {
+		if err := errors.Join(p.flush(), p.flushListenBrainz(), p.flushLibreFM()); err != nil {
 			return nil, err
 		}
 		return "Retry completed", nil
@@ -509,6 +533,9 @@ func (p *pluginState) handle(method string, raw json.RawMessage) (any, error) {
 			}
 			if err := p.flushListenBrainz(); err != nil {
 				p.log("warn", "ListenBrainz retry: "+err.Error())
+			}
+			if err := p.flushLibreFM(); err != nil {
+				p.log("warn", "Libre.fm retry: "+err.Error())
 			}
 		}
 		return nil, nil

@@ -30,7 +30,7 @@ if "$cliamp" status >/dev/null 2>&1; then
     exit 1
 fi
 
-printf '%s\n' 'Configure Scrobbler. Save with Ctrl+S, then exit the setup screen.'
+printf '%s\n' 'Set Libre.fm enabled to true in Scrobbler. Save with Ctrl+S, then exit the setup screen.'
 if ! "$cliamp" setup scrobbler; then
     printf '%s\n' 'cliamp setup did not complete successfully.' >&2
     exit 1
@@ -41,7 +41,7 @@ if "$cliamp" status >/dev/null 2>&1; then
     exit 1
 fi
 
-printf '%s\n' 'Starting a temporary cliamp session for Last.fm authorization...'
+printf '%s\n' 'Starting a temporary cliamp session for Libre.fm authorization...'
 "$cliamp" --daemon </dev/null >/dev/null 2>&1 &
 daemon_pid=$!
 ready=false
@@ -63,15 +63,15 @@ if [ "$ready" != true ]; then
     exit 1
 fi
 
-printf '%s\n' 'Requesting Last.fm authorization...'
-if ! auth_output=$("$cliamp" plugins call scrobbler auth-start 2>&1); then
-    printf 'Could not start Last.fm authorization: %s\n' "$auth_output" >&2
+printf '%s\n' 'Requesting Libre.fm authorization...'
+if ! auth_output=$("$cliamp" plugins call scrobbler librefm-auth-start 2>&1); then
+    printf 'Could not start Libre.fm authorization: %s\n' "$auth_output" >&2
     exit 1
 fi
-authorization_url=$(printf '%s\n' "$auth_output" | sed -n 's/.*\(https:\/\/www\.last\.fm\/api\/auth\/?[^[:space:]]*\).*/\1/p')
+authorization_url=$(printf '%s\n' "$auth_output" | sed -n 's/.*\(https:\/\/libre\.fm\/api\/auth\/?[^[:space:]]*\).*/\1/p')
 case "$authorization_url" in
-    https://www.last.fm/api/auth/\?*) ;;
-    *) printf '%s\n' 'Last.fm authorization did not return the expected browser URL.' >&2; exit 1 ;;
+    https://libre.fm/api/auth/\?*) ;;
+    *) printf '%s\n' 'Libre.fm authorization did not return the expected browser URL.' >&2; exit 1 ;;
 esac
 printf '%s\n' 'Open the following URL, sign in, and approve the application:'
 printf '%s\n' "$authorization_url"
@@ -86,8 +86,8 @@ while :; do
         exit 1
     fi
     case "$response" in q|Q|quit|QUIT) printf '%s\n' 'Authorization cancelled.'; exit 0 ;; esac
-    if finish_output=$("$cliamp" plugins call scrobbler auth-finish 2>&1); then
-        printf '%s\n' "$finish_output" 'Last.fm is connected. You can now start cliamp normally.'
+    if finish_output=$("$cliamp" plugins call scrobbler librefm-auth-finish 2>&1); then
+        printf '%s\n' "$finish_output" 'Libre.fm is connected. You can now start cliamp normally.'
         break
     fi
     printf '%s\n' "$finish_output" 'If you have not approved the request yet, complete it in your browser and try again.' >&2

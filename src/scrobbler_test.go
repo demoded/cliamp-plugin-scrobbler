@@ -20,6 +20,9 @@ type fakeHost struct {
 	listenBrainzRequests []map[string]any
 	listenBrainzFail     bool
 	listenBrainzStatus   int
+	libreRequests        []url.Values
+	libreFail            bool
+	libreIgnored         bool
 	fail                 bool
 	ignored              bool
 	files                map[string]string
@@ -28,7 +31,7 @@ type fakeHost struct {
 }
 
 func newFake() *fakeHost {
-	return &fakeHost{values: map[string]json.RawMessage{}, secrets: map[string]string{"api_secret": "secret", "session_key": "session", "username": "alice"}}
+	return &fakeHost{values: map[string]json.RawMessage{}, secrets: map[string]string{"lastfm_api_secret": "secret", "session_key": "session", "username": "alice"}}
 }
 func copyResult(out any, v any) error {
 	if out == nil {
@@ -50,7 +53,7 @@ func (f *fakeHost) call(method string, params, out any) error {
 	case "ui.message":
 		f.messages = append(f.messages, fmt.Sprint(m["text"]))
 	case "config":
-		return copyResult(out, map[string]string{"api_key": "key"})
+		return copyResult(out, map[string]string{"lastfm_api_key": "key"})
 	case "credentials.get":
 		return copyResult(out, f.secrets[fmt.Sprint(m["key"])])
 	case "credentials.set":
@@ -90,6 +93,30 @@ func (f *fakeHost) call(method string, params, out any) error {
 				status = 200
 			}
 			return copyResult(out, map[string]any{"status": status, "body": `{"status":"ok"}`})
+		}
+		if strings.HasPrefix(fmt.Sprint(m["url"]), libreFMEndpoint) {
+			form, err := url.ParseQuery(fmt.Sprint(m["body"]))
+			if err != nil {
+				return err
+			}
+			f.libreRequests = append(f.libreRequests, form)
+			if f.libreFail {
+				return errors.New("offline")
+			}
+			body := `{"scrobbles":{"@attr":{"accepted":1,"ignored":0}}}`
+			switch form.Get("method") {
+			case "auth.getToken":
+				body = `{"token":"libre-token"}`
+			case "auth.getSession":
+				body = `{"session":{"key":"libre-session","name":"libre-user"}}`
+			case "track.updateNowPlaying":
+				body = `{"ok":true}`
+			case "track.scrobble":
+				if f.libreIgnored {
+					body = `{"scrobbles":{"@attr":{"accepted":0,"ignored":1},"scrobble":{"ignoredMessage":{"code":"1","#text":"ignored"}}}}`
+				}
+			}
+			return copyResult(out, map[string]any{"status": 200, "body": body})
 		}
 		query := fmt.Sprint(m["body"])
 		if method == "http.get" {
@@ -440,7 +467,7 @@ func TestScrobbleCountsListeningNotSeekOrPause(t *testing.T) {
 	f := newFake()
 	f.now = 100000
 	p := newPlugin(f.call)
-	p.cfg = map[string]string{"api_key": "key"}
+	p.cfg = map[string]string{"lastfm_api_key": "key"}
 	p.current = &session{track: track{Artist: "Artist", Title: "Song", Duration: 100}, started: f.now}
 	step := func(time int64, pos float64, status string) {
 		f.now = time
@@ -471,7 +498,7 @@ func TestRetryPersistsAndRemovesOnlyAfterSuccess(t *testing.T) {
 	f := newFake()
 	f.fail = true
 	p := newPlugin(f.call)
-	p.cfg = map[string]string{"api_key": "key"}
+	p.cfg = map[string]string{"lastfm_api_key": "key"}
 	p.current = &session{track: track{Artist: "Artist", Title: "Song", Duration: 90}, started: 100000}
 	if err := p.record(); err != nil {
 		t.Fatal(err)
@@ -492,7 +519,7 @@ func TestScrobbleStatusMessages(t *testing.T) {
 	f := newFake()
 	f.now = 100000
 	p := newPlugin(f.call)
-	p.cfg = map[string]string{"api_key": "key"}
+	p.cfg = map[string]string{"lastfm_api_key": "key"}
 	_, err := p.handle("track.change", json.RawMessage(`{"title":"Artist - Song (Official Video)","artist":"Channel","duration":90}`))
 	if err != nil {
 		t.Fatal(err)
@@ -522,7 +549,7 @@ func TestScrobbleStatusMessages(t *testing.T) {
 func TestScrobbleStatusNamesAcceptedQueuedTrack(t *testing.T) {
 	f := newFake()
 	p := newPlugin(f.call)
-	p.cfg = map[string]string{"api_key": "key"}
+	p.cfg = map[string]string{"lastfm_api_key": "key"}
 	if err := p.enqueue(scrobble{Artist: "Earlier", Track: "Queued", Duration: 90, Timestamp: 100}); err != nil {
 		t.Fatal(err)
 	}
@@ -538,7 +565,7 @@ func TestIgnoredScrobbleIsNotReportedAsAccepted(t *testing.T) {
 	f := newFake()
 	f.ignored = true
 	p := newPlugin(f.call)
-	p.cfg = map[string]string{"api_key": "key"}
+	p.cfg = map[string]string{"lastfm_api_key": "key"}
 	err := p.submit(scrobble{Artist: "A", Track: "T", Duration: 100, Timestamp: 100})
 	if err == nil || !strings.Contains(err.Error(), "ignored scrobble") {
 		t.Fatalf("got %v", err)
@@ -547,14 +574,14 @@ func TestIgnoredScrobbleIsNotReportedAsAccepted(t *testing.T) {
 func TestAuthorization(t *testing.T) {
 	f := newFake()
 	p := newPlugin(f.call)
-	p.cfg = map[string]string{"api_key": "key"}
-	if _, err := p.authStart(); err != nil {
+	p.cfg = map[string]string{"lastfm_api_key": "key"}
+	if _, err := p.handle("command.lastfm-auth-start", nil); err != nil {
 		t.Fatal(err)
 	}
 	if f.secrets["auth_token"] != "testtoken" {
 		t.Fatal("token not saved")
 	}
-	if _, err := p.authFinish(); err != nil {
+	if _, err := p.handle("command.lastfm-auth-finish", nil); err != nil {
 		t.Fatal(err)
 	}
 	if f.secrets["session_key"] != "newkey" || f.secrets["username"] != "newuser" || f.secrets["auth_token"] != "" {
@@ -601,7 +628,7 @@ func TestCleanMetadataUsedForLastFM(t *testing.T) {
 	f := newFake()
 	f.now = 100000
 	p := newPlugin(f.call)
-	p.cfg = map[string]string{"api_key": "key"}
+	p.cfg = map[string]string{"lastfm_api_key": "key"}
 	p.nowPlaying = true
 	if _, err := p.handle("track.change", json.RawMessage(`{"title":"Artist - Song (Official Video)","artist":"Channel - Topic","album":"Album","duration":100}`)); err != nil {
 		t.Fatal(err)
