@@ -59,6 +59,13 @@ artist = '$1'
 title = '$3'
 
 [[rule]]
+name = "Remove quotes around extracted title"
+type = "replace"
+field = "title"
+pattern = '^"+|"+$'
+replacement = ''
+
+[[rule]]
 name = "Remove Topic suffix"
 type = "replace"
 field = "artist"
