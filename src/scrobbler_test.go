@@ -20,6 +20,9 @@ type fakeHost struct {
 	listenBrainzRequests []map[string]any
 	listenBrainzFail     bool
 	listenBrainzStatus   int
+	libreRequests        []url.Values
+	libreFail            bool
+	libreIgnored         bool
 	fail                 bool
 	ignored              bool
 	files                map[string]string
@@ -90,6 +93,30 @@ func (f *fakeHost) call(method string, params, out any) error {
 				status = 200
 			}
 			return copyResult(out, map[string]any{"status": status, "body": `{"status":"ok"}`})
+		}
+		if strings.HasPrefix(fmt.Sprint(m["url"]), libreFMEndpoint) {
+			form, err := url.ParseQuery(fmt.Sprint(m["body"]))
+			if err != nil {
+				return err
+			}
+			f.libreRequests = append(f.libreRequests, form)
+			if f.libreFail {
+				return errors.New("offline")
+			}
+			body := `{"scrobbles":{"@attr":{"accepted":1,"ignored":0}}}`
+			switch form.Get("method") {
+			case "auth.getToken":
+				body = `{"token":"libre-token"}`
+			case "auth.getSession":
+				body = `{"session":{"key":"libre-session","name":"libre-user"}}`
+			case "track.updateNowPlaying":
+				body = `{"ok":true}`
+			case "track.scrobble":
+				if f.libreIgnored {
+					body = `{"scrobbles":{"@attr":{"accepted":0,"ignored":1},"scrobble":{"ignoredMessage":{"code":"1","#text":"ignored"}}}}`
+				}
+			}
+			return copyResult(out, map[string]any{"status": 200, "body": body})
 		}
 		query := fmt.Sprint(m["body"])
 		if method == "http.get" {
