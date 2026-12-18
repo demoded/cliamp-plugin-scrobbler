@@ -370,6 +370,8 @@ func TestBuiltInYouTubeProfile(t *testing.T) {
 		{"https://music.youtube.com/watch?v=1", "Song (Remix)", "Artist - Topic", "Song (Remix)", "Artist"},
 		{"ytsearch:example", "Song (Official Visualization) extra", "Artist", "Song extra", "Artist"},
 		{"https://youtube.com/watch?v=1", "AC-DC - Song (Official Video)", "Channel", "Song", "AC-DC"},
+		{"https://youtube.com/watch?v=1", `Dalton - "Rock Will Never Die" - Official Music Video`, "Channel", "Rock Will Never Die", "Dalton"},
+		{"https://youtube.com/watch?v=1", `Artist - "Song"`, "Channel", "Song", "Artist"},
 	}
 	for _, tc := range cases {
 		rules, profile := p.rulesFor(tc.path)
