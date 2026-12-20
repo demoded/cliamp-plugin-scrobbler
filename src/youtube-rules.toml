@@ -58,6 +58,13 @@ pattern = '^[/,:;~\s-]+|[/,:;~\s-]+$'
 replacement = ''
 
 [[rule]]
+name = "Normalize Japanese artist and title"
+type = "replace"
+field = "title"
+pattern = '^((?:[^「」:~–—-]|[-–—][^[:space:]「」])+?)\s*「([^「」]+)」\s*$'
+replacement = '$1 - $2'
+
+[[rule]]
 name = "Artist and title"
 type = "extract"
 source = "title"

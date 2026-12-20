@@ -416,6 +416,11 @@ func TestBuiltInYouTubeProfile(t *testing.T) {
 		{"https://youtube.com/watch?v=1", `Artist Name - "track name"`, "Channel", "track name", "Artist Name"},
 		{"https://youtube.com/watch?v=1", `Annie Lennox - No More "I Love You's" (Live from Top of the Pops: Christmas Special, 1995)`, "Channel", `No More "I Love You's"`, "Annie Lennox"},
 		{"https://youtube.com/watch?v=1", `"Artist - Song"`, "Channel", "Song", "Artist"},
+		{"https://www.youtube.com/watch?v=0hxJQliUTDw", "ピンク・レディー「渚のシンドバッド」", "Victor Entertainment", "渚のシンドバッド", "ピンク・レディー"},
+		{"https://youtube.com/watch?v=1", "ピンク・レディー 「渚のシンドバッド」 (Official Video)", "Channel", "渚のシンドバッド", "ピンク・レディー"},
+		{"https://youtube.com/watch?v=1", "X-JAPAN「紅」", "Channel", "紅", "X-JAPAN"},
+		{"https://youtube.com/watch?v=1", "Artist - Song「Live」", "Channel", "Song「Live」", "Artist"},
+		{"https://youtube.com/watch?v=1", "「Song」", "Channel", "「Song」", "Channel"},
 	}
 	for _, tc := range cases {
 		rules, profile := p.rulesFor(tc.path)
