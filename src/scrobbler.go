@@ -112,6 +112,17 @@ func (p *pluginState) config() error {
 	}
 	return nil
 }
+func (p *pluginState) initialize() error {
+	if err := p.config(); err != nil {
+		return err
+	}
+	if p.cfg == nil {
+		p.cfg = map[string]string{}
+	}
+	p.loadRules()
+	_ = p.call("timer.every", map[string]any{"id": "retry", "seconds": 60}, nil)
+	return nil
+}
 func (p *pluginState) credentials() (string, string, string, error) {
 	key := strings.TrimSpace(p.cfg["lastfm_api_key"])
 	secret := p.secret("lastfm_api_secret")
@@ -439,13 +450,14 @@ func (p *pluginState) love() error {
 	return nil
 }
 func (p *pluginState) handle(method string, raw json.RawMessage) (any, error) {
-	switch method {
-	case "app.start":
-		if err := p.config(); err != nil {
+	// A timed-out Wasm module can be recreated by cliamp without app.start.
+	if method == "app.start" || (p.cfg == nil && method != "app.quit") {
+		if err := p.initialize(); err != nil {
 			return nil, err
 		}
-		p.loadRules()
-		_ = p.call("timer.every", map[string]any{"id": "retry", "seconds": 60}, nil)
+	}
+	switch method {
+	case "app.start":
 		return nil, nil
 	case "command.ping":
 		return "pong", nil
