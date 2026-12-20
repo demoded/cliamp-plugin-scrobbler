@@ -523,6 +523,29 @@ func TestRetryPersistsAndRemovesOnlyAfterSuccess(t *testing.T) {
 	}
 }
 
+func TestRecreatedModuleRestoresConfigBeforeRetry(t *testing.T) {
+	f := newFake()
+	f.values["queue"] = json.RawMessage(`[{"artist":"Destynation","track":"Threshold of Pain","duration":274,"timestamp":100}]`)
+	rules := "[[rule]]\ntype='replace'\nfield='title'\npattern=' vinyl$'\nreplacement=''\n"
+	f.values[rulesStoreKey], _ = json.Marshal(rules)
+	p := newPlugin(f.call) // cliamp recreates the module without another app.start event.
+	if _, err := p.handle("timer", nil); err != nil {
+		t.Fatal(err)
+	}
+	if len(f.requests) != 1 || f.requests[0].Get("method") != "track.scrobble" || f.requests[0].Get("artist") != "Destynation" {
+		t.Fatalf("queued listen was not retried: requests=%v queue=%s", f.requests, f.values["queue"])
+	}
+	if string(f.values["queue"]) != "[]" {
+		t.Fatalf("accepted listen remained queued: %s", f.values["queue"])
+	}
+	if _, err := p.handle("track.change", json.RawMessage(`{"artist":"Artist","title":"Song vinyl","duration":100}`)); err != nil {
+		t.Fatal(err)
+	}
+	if p.current == nil || p.current.track.Title != "Song" {
+		t.Fatalf("saved custom rules were not restored: %+v", p.current)
+	}
+}
+
 func TestScrobbleStatusMessages(t *testing.T) {
 	f := newFake()
 	f.now = 100000
