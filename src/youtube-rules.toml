@@ -44,10 +44,17 @@ pattern = '(?i)(vid[ée]o\s*)?clip\s+of+ici[ae]l|of+iziel+es\s*video|vid[ée]o\s
 replacement = ''
 
 [[rule]]
+name = "Remove surrounding quotes from full title"
+type = "replace"
+field = "title"
+pattern = '^"(.+)"$'
+replacement = '$1'
+
+[[rule]]
 name = "Remove enclosing punctuation"
 type = "replace"
 field = "title"
-pattern = '^[/,:;~\s"-]+|[/,:;~\s"-]+$'
+pattern = '^[/,:;~\s-]+|[/,:;~\s-]+$'
 replacement = ''
 
 [[rule]]
@@ -62,8 +69,8 @@ title = '$3'
 name = "Remove quotes around extracted title"
 type = "replace"
 field = "title"
-pattern = '^"+|"+$'
-replacement = ''
+pattern = '^"(.+)"$'
+replacement = '$1'
 
 [[rule]]
 name = "Remove Topic suffix"
