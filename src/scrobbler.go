@@ -21,14 +21,15 @@ func NewHandler(call func(string, any, any) error) func(string, json.RawMessage)
 }
 
 type track struct {
-	Title    string  `json:"title"`
-	Artist   string  `json:"artist"`
-	Album    string  `json:"album"`
-	Path     string  `json:"path"`
-	Duration float64 `json:"duration"`
-	Position float64 `json:"position"`
-	Status   string  `json:"status"`
-	Stream   bool    `json:"stream"`
+	Title       string  `json:"title"`
+	Artist      string  `json:"artist"`
+	Album       string  `json:"album"`
+	Path        string  `json:"path"`
+	Duration    float64 `json:"duration"`
+	Position    float64 `json:"position"`
+	Status      string  `json:"status"`
+	Stream      bool    `json:"stream"`
+	StreamTitle *string `json:"stream_title"`
 }
 type scrobble struct {
 	Artist    string `json:"artist"`
@@ -49,22 +50,26 @@ type session struct {
 	libreFMSubmitted      bool
 	nowSent               bool
 	trackingNotified      bool
+	radio                 bool
+	radioTitle            string
 }
 type pluginState struct {
-	call        hostCall
-	cfg         map[string]string
-	current     *session
-	enabled     bool
-	threshold   float64
-	nowPlaying  bool
-	rules       []rule
-	customRules []rule
-	profiles    []ruleProfile
-	rulesError  string
+	call         hostCall
+	cfg          map[string]string
+	current      *session
+	enabled      bool
+	threshold    float64
+	nowPlaying   bool
+	radioEnabled bool
+	radioStation *track
+	rules        []rule
+	customRules  []rule
+	profiles     []ruleProfile
+	rulesError   string
 }
 
 func newPlugin(c hostCall) *pluginState {
-	return &pluginState{call: c, enabled: true, threshold: 0.5, rules: defaultRules()}
+	return &pluginState{call: c, enabled: true, radioEnabled: true, threshold: 0.5, rules: defaultRules()}
 }
 func (p *pluginState) log(level, msg string) {
 	_ = p.call("log", map[string]string{"level": level, "message": msg}, nil)
@@ -76,7 +81,7 @@ func (p *pluginState) playbackMessage(status, artist, title string) {
 	_ = p.call("ui.message", map[string]string{"text": status + ": " + artist + " - " + title}, nil)
 }
 func (p *pluginState) notifyTracking() {
-	if p.current == nil || p.current.trackingNotified || !p.enabled || !valid(p.current.track) {
+	if p.current == nil || p.current.trackingNotified || !p.enabled || !validSession(p.current) {
 		return
 	}
 	p.current.trackingNotified = true
@@ -106,6 +111,7 @@ func (p *pluginState) config() error {
 	}
 	p.enabled = !strings.EqualFold(strings.TrimSpace(p.cfg["scrobbling_enabled"]), "false")
 	p.nowPlaying = strings.EqualFold(strings.TrimSpace(p.cfg["now_playing"]), "true")
+	p.radioEnabled = !strings.EqualFold(strings.TrimSpace(p.cfg["radio_enabled"]), "false")
 	p.threshold = 0.5
 	if v, err := strconv.ParseFloat(strings.TrimSpace(p.cfg["threshold"]), 64); err == nil && v > 0 && v <= 1 {
 		p.threshold = v
@@ -259,11 +265,18 @@ func (p *pluginState) authFinish() (any, error) {
 func valid(t track) bool {
 	return strings.TrimSpace(t.Artist) != "" && strings.TrimSpace(t.Title) != "" && t.Duration > 30
 }
+func validSession(s *session) bool {
+	return s != nil && ((s.radio && strings.TrimSpace(s.track.Artist) != "" && strings.TrimSpace(s.track.Title) != "") || valid(s.track))
+}
 func (s *session) item() scrobble {
 	return scrobble{Artist: strings.TrimSpace(s.track.Artist), Track: strings.TrimSpace(s.track.Title), Album: strings.TrimSpace(s.track.Album), Duration: int(s.track.Duration), Timestamp: s.started / 1000}
 }
 func paramsFor(s scrobble) map[string]string {
-	return map[string]string{"artist": s.Artist, "track": s.Track, "album": s.Album, "duration": strconv.Itoa(s.Duration)}
+	params := map[string]string{"artist": s.Artist, "track": s.Track, "album": s.Album}
+	if s.Duration > 0 {
+		params["duration"] = strconv.Itoa(s.Duration)
+	}
+	return params
 }
 func (p *pluginState) enqueue(item scrobble) error {
 	var queue []scrobble
@@ -335,7 +348,7 @@ func (p *pluginState) flush() error {
 	return nil
 }
 func (p *pluginState) record() error {
-	if p.current == nil || p.current.submitted || !valid(p.current.track) {
+	if p.current == nil || p.current.submitted || !validSession(p.current) {
 		return nil
 	}
 	if err := p.enqueue(p.current.item()); err != nil {
@@ -350,7 +363,7 @@ func (p *pluginState) record() error {
 	return nil
 }
 func (p *pluginState) nowPlayingSend() {
-	if p.current == nil || p.current.nowSent || !p.nowPlaying || !p.enabled || !valid(p.current.track) {
+	if p.current == nil || p.current.nowSent || (!p.nowPlaying && !p.current.radio) || !p.enabled || !validSession(p.current) {
 		return
 	}
 	p.current.nowSent = true
@@ -374,6 +387,9 @@ func (p *pluginState) onState(t track) error {
 	s := p.current
 	if s == nil {
 		return nil
+	}
+	if s.radio {
+		return p.onRadioState(t)
 	}
 	now := p.now()
 	playing := strings.EqualFold(t.Status, "playing")
@@ -501,6 +517,11 @@ func (p *pluginState) handle(method string, raw json.RawMessage) (any, error) {
 		if err := json.Unmarshal(raw, &t); err != nil {
 			return nil, err
 		}
+		p.radioStation = nil
+		if p.radioEnabled && t.Stream && t.Duration <= 0 {
+			station := t
+			p.radioStation = &station
+		}
 		activeRules, _ := p.rulesFor(t.Path)
 		clean, _ := applyRules(t, activeRules, false)
 		p.current = &session{track: clean, started: p.now()}
@@ -512,9 +533,16 @@ func (p *pluginState) handle(method string, raw json.RawMessage) (any, error) {
 		if err := json.Unmarshal(raw, &t); err != nil {
 			return nil, err
 		}
+		if p.radioStation != nil && t.Duration > 0 && (p.current == nil || !p.current.radio) {
+			p.radioStation = nil
+		}
+		if p.radioStation != nil {
+			return nil, p.updateRadio(t)
+		}
 		return nil, p.onState(t)
 	case "playback.stop":
 		p.current = nil
+		p.radioStation = nil
 		return nil, nil
 	case "key":
 		var k struct {

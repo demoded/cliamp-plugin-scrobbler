@@ -2,7 +2,7 @@
   "abi": 1,
   "id": "scrobbler",
   "name": "Scrobbler",
-  "version": "0.3.2",
+  "version": "0.4.0",
   "description": "Scrobble to Last.fm, ListenBrainz and Libre.fm and manage Last.fm loved tracks.",
   "permissions": ["http", "credentials", "browser", "keymap"],
   "events": ["app.start", "track.change", "playback.state", "playback.stop", "app.quit"],
@@ -15,6 +15,7 @@
     {"key":"listenbrainz_enabled", "label":"ListenBrainz enabled"},
     {"key":"librefm_enabled", "label":"Libre.fm enabled"},
     {"key":"threshold", "label":"Listening threshold (0 to 1)"},
+    {"key":"radio_enabled", "label":"Scrobble radio streams"},
     {"key":"now_playing", "label":"Send now playing (true or false)"},
     {"key":"scrobbling_enabled", "label":"Scrobbling enabled"}
   ]

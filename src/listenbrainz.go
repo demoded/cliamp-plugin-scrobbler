@@ -17,7 +17,10 @@ func (p *pluginState) submitListenBrainz(item scrobble, playingNow bool) error {
 	metadata := map[string]any{
 		"artist_name":     item.Artist,
 		"track_name":      item.Track,
-		"additional_info": map[string]any{"duration": item.Duration, "submission_client": "cliamp-scrobbler"},
+		"additional_info": map[string]any{"submission_client": "cliamp-scrobbler"},
+	}
+	if item.Duration > 0 {
+		metadata["additional_info"].(map[string]any)["duration"] = item.Duration
 	}
 	if item.Album != "" {
 		metadata["release_name"] = item.Album
@@ -70,7 +73,7 @@ func (p *pluginState) flushListenBrainz() error {
 }
 
 func (p *pluginState) recordListenBrainz() error {
-	if p.current == nil || p.current.listenBrainzSubmitted || !valid(p.current.track) {
+	if p.current == nil || p.current.listenBrainzSubmitted || !validSession(p.current) {
 		return nil
 	}
 	var queue []scrobble

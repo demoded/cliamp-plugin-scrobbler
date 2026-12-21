@@ -87,7 +87,8 @@ No Last.fm API credentials are needed for Libre.fm. The session key is stored in
 ## Playback
 
 - Last.fm defaults to 0.5 (50% of actual playback); configure a value greater than 0 and up to 1 in setup. ListenBrainz and Libre.fm submit after 50% or four minutes of actual playback, whichever comes first.
-- Tracks must have an artist, title and a known duration over 30 seconds. Forward seeks and pauses do not count as listening. Tracks with unknown durations are skipped.
+- Non-radio tracks must have an artist, title and a known duration over 30 seconds. Forward seeks and pauses do not count as listening. Non-radio tracks with unknown durations are skipped.
+- Radio streams without a known duration are tracked separately when they provide changing `Artist - Title` metadata. Scrobbler sends now-playing updates immediately and submits each song after two minutes of observed playback; paused time does not count. Set `radio_enabled` to `false` in setup to disable this. Songs without recognizable metadata are skipped. Because a radio song's duration is unknown, the two-minute threshold can be less than half the song; Last.fm and ListenBrainz recommend at least half the duration or four minutes, whichever comes first.
 - Before sending metadata to Last.fm, the plugin removes the first `|` and everything after it from titles, text in parentheses or square brackets from titles, and a trailing `- Topic` from artists. This removes details such as `(Official Video)`, `(Live)` and `[Remix]`.
 - A track title containing a colon, hyphen, en dash or em dash is split at the first such character into artist and title, replacing the source's artist or channel name. Both sides must be nonempty. Bracketed text is removed before this split.
 - Optional now-playing updates are disabled by default; enable `now_playing` in setup.

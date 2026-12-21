@@ -113,7 +113,7 @@ func (p *pluginState) flushLibreFM() error {
 }
 
 func (p *pluginState) recordLibreFM() error {
-	if p.current == nil || p.current.libreFMSubmitted || !valid(p.current.track) {
+	if p.current == nil || p.current.libreFMSubmitted || !validSession(p.current) {
 		return nil
 	}
 	var queue []scrobble
