@@ -28,6 +28,7 @@ type fakeHost struct {
 	files                map[string]string
 	messages             []string
 	storeFail            bool
+	configValues         map[string]string
 }
 
 func newFake() *fakeHost {
@@ -53,6 +54,9 @@ func (f *fakeHost) call(method string, params, out any) error {
 	case "ui.message":
 		f.messages = append(f.messages, fmt.Sprint(m["text"]))
 	case "config":
+		if f.configValues != nil {
+			return copyResult(out, f.configValues)
+		}
 		return copyResult(out, map[string]string{"lastfm_api_key": "key"})
 	case "credentials.get":
 		return copyResult(out, f.secrets[fmt.Sprint(m["key"])])

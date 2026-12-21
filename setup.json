@@ -9,6 +9,7 @@
     "listenbrainz_enabled": {"choices": ["true", "false"], "default": "true", "help": "Set false to pause ListenBrainz submissions and retries."},
     "librefm_enabled": {"choices": ["false", "true"], "default": "false", "help": "Enable Libre.fm, then run auth-librefm to authorize it."},
     "threshold": {"default": "0.5", "help": "Fraction of the track actually listened to, from 0 to 1."},
+    "radio_enabled": {"choices": ["true", "false"], "default": "true", "help": "Track radio songs from artist - title metadata; submit after two minutes."},
     "now_playing": {"choices": ["false", "true"], "default": "false"},
     "scrobbling_enabled": {"choices": ["true", "false"], "default": "true"}
   }
