@@ -32,7 +32,7 @@ replacement = ''
 name = "Remove trailing video labels"
 type = "replace"
 field = "title"
-pattern = '(?i)\s*-\s*(of+icial\s*)?(music\s*)?(video|audio)$|\s*\((HD|HQ|live[^)]*)\)$|\s+(HD|HQ|MV|PV)$|\.(avi|wmv|mpg|mpeg|flv)$'
+pattern = '(?i)\s*-\s*(of+icial\s*)?((music|lyrics?)\s*)?(video|audio)$|\s*\((HD|HQ|live[^)]*)\)$|\s+(HD|HQ|MV|PV)$|\.(avi|wmv|mpg|mpeg|flv)$'
 replacement = ''
 repeat = true
 
