@@ -2,7 +2,7 @@
 
 A WebAssembly playback hook for [cliamp](https://github.com/bjarneo/cliamp), supporting Last.fm, ListenBrainz and Libre.fm independently or together. The Last.fm behavior is based on [aloglu/cliamp-scrobble](https://github.com/aloglu/cliamp-scrobble), the MIT-licensed Lua plugin.
 
-## Build and install
+## Install
 
 Requires cliamp 3 with plugin commands and Go 1.26 or later. From this directory:
 
